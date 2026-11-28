@@ -19,11 +19,6 @@ Variable de Entorno
 Crear un archivo .env:
 PORT=3000
 
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=Virtual_Video_Guardian101918171615
-DB_NAME=bonez
-
 Ejecutar el servidor:
 node app.js
 De ahora en adelante
