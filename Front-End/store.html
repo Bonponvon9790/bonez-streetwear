@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-zinc-950 text-zinc-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoneZ — Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="flex flex-col min-h-full">
+
+    <!-- NAVBAR -->
+    <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur border-b border-zinc-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <a href="index.html" class="flex items-center gap-2 group">
+                    <span class="text-2xl">☠️</span>
+                    <div>
+                        <span class="text-xl font-black tracking-widest uppercase text-white group-hover:text-zinc-400 transition">BoneZ</span>
+                        <span class="block text-[10px] uppercase tracking-widest text-zinc-400" data-i18n="tagline">Streetwear Co.</span>
+                    </div>
+                </a>
+
+                <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-zinc-300">
+                    <a href="index.html" class="hover:text-white transition" data-i18n="nav_home">Inicio</a>
+                    <button onclick="showView('view-catalog')" class="text-white font-bold" data-i18n="nav_shop">Tienda</button>
+                    <a href="about.html" class="hover:text-white transition" data-i18n="nav_about">Nosotros</a>
+                    <a href="contact.html" class="hover:text-white transition" data-i18n="nav_support">Soporte</a>
+                    <button id="nav-btn-orders" onclick="showOrdersView()" class="hidden hover:text-white transition" data-i18n="nav_my_orders">Mis Pedidos</button>
+                    <button id="nav-btn-admin" onclick="openProductForm()" class="hidden text-amber-400 hover:text-amber-300 transition" data-i18n="nav_admin_panel">+ Nueva Prenda</button>
+                </nav>
+            </div>
+
+            <!-- Controls -->
+<select id="lang-select" onchange="setLanguage(this.value)" class="bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 py-1.5 px-2.5 rounded focus:outline-none uppercase font-semibold">
+    <option value="es">ES</option>
+    <option value="en">EN</option>
+    <option value="fr">FR</option>
+</select>
+
+                <!-- Shopping Cart Button -->
+                <button onclick="toggleCart()" class="relative p-2 bg-zinc-900 border border-zinc-800 rounded hover:border-zinc-600 transition text-white">
+                    <span class="text-lg">🛒</span>
+                    <span id="cart-counter" class="absolute -top-1.5 -right-1.5 bg-white text-black text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center">0</span>
+                </button>
+
+                <!-- Auth State -->
+                <div id="auth-guest">
+                    <button onclick="showView('view-login')" class="bg-white text-black text-xs font-bold uppercase tracking-wider px-3.5 py-2 rounded hover:bg-zinc-200 transition" data-i18n="btn_login">
+                        Ingresar
+                    </button>
+                </div>
+                <div id="auth-user" class="hidden items-center gap-2">
+                    <button onclick="showProfileView()" class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 hover:border-zinc-600 px-3 py-1.5 rounded transition text-xs font-medium">
+                        <span id="user-display-name" class="font-bold text-white truncate max-w-[100px]">User</span>
+                        <span id="user-role-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 uppercase">CLI</span>
+                    </button>
+                    <button onclick="logout()" class="p-2 text-zinc-400 hover:text-white transition" title="Logout">🚪</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- SLIDE-OVER CART -->
+    <div id="cart-drawer-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden"></div>
+    <aside id="cart-drawer" class="fixed top-0 right-0 w-full max-w-md h-full bg-zinc-900 border-l border-zinc-800 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-5 border-b border-zinc-800 flex items-center justify-between">
+            <h2 class="text-lg font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                <span>🛒</span> <span data-i18n="cart_title">Tu Carrito</span>
+            </h2>
+            <button onclick="toggleCart()" class="text-zinc-400 hover:text-white text-2xl font-bold">×</button>
+        </div>
+        <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+        <div class="border-t border-zinc-800 p-5 bg-zinc-950 space-y-3">
+            <div class="flex justify-between items-center text-sm">
+                <span class="text-zinc-400" data-i18n="cart_subtotal">Subtotal</span>
+                <span id="cart-total-price" class="text-lg font-bold text-white">$0.00</span>
+            </div>
+            <button onclick="goToCheckout()" class="w-full bg-white hover:bg-zinc-200 text-black font-black uppercase tracking-wider py-3 rounded transition flex items-center justify-center gap-2">
+                <span data-i18n="btn_checkout_now">Pagar Ahora</span> <span>→</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN OUTLET -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- VIEW: CATALOG -->
+        <section id="view-catalog" class="space-y-8">
+            <div class="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+                <div class="relative flex-1">
+                    <input 
+                        type="text" 
+                        oninput="handleSearch(this.value)" 
+                        placeholder="Buscar sudaderas, camisetas, gorros..." 
+                        data-i18n-ph="search_placeholder"
+                        class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white">
+                </div>
+                <div class="flex items-center gap-3">
+                    <select onchange="handleCategoryFilter(this.value)" class="bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 py-2.5 px-3 rounded-lg focus:outline-none focus:border-white">
+                        <option value="all" data-i18n="cat_all">Todas las Categorías</option>
+                        <option value="hoodie" data-i18n="cat_hoodies">Hoodies / Sudaderas</option>
+                        <option value="shirt" data-i18n="cat_shirts">Tees / Camisetas</option>
+                        <option value="hat" data-i18n="cat_hats">Gorros / Beanies</option>
+                        <option value="jacket" data-i18n="cat_jackets">Chaquetas / Bomber</option>
+                        <option value="pants" data-i18n="cat_pants">Pantalones Cargo</option>
+                    </select>
+                    <select onchange="handleSort(this.value)" class="bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 py-2.5 px-3 rounded-lg focus:outline-none focus:border-white">
+                        <option value="default" data-i18n="sort_default">Ordenar: Destacados</option>
+                        <option value="price-asc" data-i18n="sort_price_asc">Precio: Menor a Mayor</option>
+                        <option value="price-desc" data-i18n="sort_price_desc">Precio: Mayor a Menor</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+            <div id="catalog-loading" class="text-center py-16 text-zinc-500 hidden">
+                <span class="inline-block animate-spin text-2xl mb-2">☠️</span>
+                <p>Cargando catálogo...</p>
+            </div>
+        </section>
+
+        <!-- VIEW: PRODUCT DETAIL -->
+        <section id="view-detail" class="hidden max-w-4xl mx-auto space-y-6">
+            <button onclick="showView('view-catalog')" class="text-xs uppercase tracking-wider text-zinc-400 hover:text-white font-bold flex items-center gap-2">
+                ← <span data-i18n="btn_back_store">Volver a la tienda</span>
+            </button>
+            <div id="detail-card" class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2"></div>
+        </section>
+
+        <!-- VIEW: 2-STEP CONFIRM ORDER -->
+        <section id="view-checkout" class="hidden max-w-4xl mx-auto space-y-8">
+            <div class="border-b border-zinc-800 pb-4 flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-black uppercase text-white" data-i18n="checkout_title">Confirmar Compra</h1>
+                    <p class="text-xs sm:text-sm text-zinc-400" data-i18n="checkout_subtitle">Revisa tus prendas y selecciona tu método de pago antes del cobro final.</p>
+                </div>
+                <button onclick="showView('view-catalog')" class="text-xs text-zinc-400 hover:text-white underline" data-i18n="btn_back_store">
+                    ← Volver a la tienda
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4" data-i18n="checkout_step_1">1. Resumen de Artículos</h2>
+                        <div id="checkout-items-list" class="divide-y divide-zinc-800"></div>
+                    </div>
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 mb-4" data-i18n="checkout_step_2">2. Selecciona Método de Pago</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="border border-zinc-800 p-3.5 rounded-lg flex items-center gap-3 cursor-pointer hover:border-zinc-600 has-[:checked]:border-white has-[:checked]:bg-zinc-800/40">
+                                <input type="radio" name="checkout-payment" value="card" checked class="accent-white">
+                                <span class="text-sm font-bold text-white">💳 <span data-i18n="pay_card">Tarjeta</span></span>
+                            </label>
+                            <label class="border border-zinc-800 p-3.5 rounded-lg flex items-center gap-3 cursor-pointer hover:border-zinc-600 has-[:checked]:border-white has-[:checked]:bg-zinc-800/40">
+                                <input type="radio" name="checkout-payment" value="paypal" class="accent-white">
+                                <span class="text-sm font-bold text-white">🅿️ PayPal</span>
+                            </label>
+                            <label class="border border-zinc-800 p-3.5 rounded-lg flex items-center gap-3 cursor-pointer hover:border-zinc-600 has-[:checked]:border-white has-[:checked]:bg-zinc-800/40">
+                                <input type="radio" name="checkout-payment" value="transfer" class="accent-white">
+                                <span class="text-sm font-bold text-white">🏦 <span data-i18n="pay_transfer">Transferencia</span></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 sticky top-24 space-y-4">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-300" data-i18n="checkout_summary">Resumen Financiero</h3>
+                        <div class="space-y-2 text-sm text-zinc-400">
+                            <div class="flex justify-between">
+                                <span data-i18n="cart_subtotal">Subtotal</span>
+                                <span id="checkout-subtotal" class="text-white font-semibold">$0.00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span data-i18n="checkout_shipping">Envío Estándar</span>
+                                <span class="text-emerald-400 font-bold" data-i18n="checkout_free">GRATIS</span>
+                            </div>
+                            <div class="border-t border-zinc-800 pt-3 flex justify-between text-base font-bold text-white">
+                                <span data-i18n="checkout_final_total">Total Final</span>
+                                <span id="checkout-total" class="text-xl">$0.00</span>
+                            </div>
+                        </div>
+                        <button onclick="confirmPurchase()" id="btn-confirm-purchase" class="w-full bg-white hover:bg-zinc-200 text-black font-black uppercase tracking-wider py-3.5 px-4 rounded transition-all transform active:scale-95 shadow">
+                            <span data-i18n="btn_confirm_purchase">Confirmar Compra ✓</span>
+                        </button>
+                        <p class="text-[11px] text-center text-zinc-500" data-i18n="checkout_secured">🔒 Pago 100% Cifrado y Seguro</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: PRINTABLE INVOICE -->
+        <section id="view-receipt" class="hidden max-w-2xl mx-auto space-y-6">
+            <div class="flex justify-between items-center no-print">
+                <button onclick="showView('view-catalog')" class="text-xs uppercase font-bold text-zinc-400 hover:text-white">
+                    ← <span data-i18n="btn_back_store">Volver a la tienda</span>
+                </button>
+                <button onclick="window.print()" class="bg-white text-black text-xs font-black uppercase tracking-wider px-4 py-2 rounded hover:bg-zinc-200 transition">
+                    🖨️ <span data-i18n="btn_print_receipt">Imprimir Recibo</span>
+                </button>
+            </div>
+            <div id="printable-receipt" class="bg-white text-black p-8 rounded-2xl shadow-xl space-y-6">
+                <div class="border-b pb-4 flex justify-between items-start">
+                    <div>
+                        <h2 class="text-3xl font-black uppercase tracking-tight">BoneZ Streetwear</h2>
+                        <p class="text-xs text-zinc-500 uppercase font-semibold" data-i18n="receipt_official">Comprobante Oficial de Compra</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-zinc-500 uppercase" data-i18n="receipt_order_no">No. Pedido</span>
+                        <p id="receipt-id" class="text-lg font-black font-mono">#0000</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                    <div>
+                        <span class="font-bold text-zinc-400 uppercase block" data-i18n="receipt_date">Fecha</span>
+                        <span id="receipt-date" class="font-semibold text-zinc-800">-</span>
+                    </div>
+                    <div>
+                        <span class="font-bold text-zinc-400 uppercase block" data-i18n="receipt_client">Cliente</span>
+                        <span id="receipt-client" class="font-semibold text-zinc-800">-</span>
+                    </div>
+                    <div>
+                        <span class="font-bold text-zinc-400 uppercase block" data-i18n="receipt_payment_method">Pago</span>
+                        <span id="receipt-payment" class="font-semibold text-zinc-800">-</span>
+                    </div>
+                    <div>
+                        <span class="font-bold text-zinc-400 uppercase block" data-i18n="receipt_est_delivery">Entrega Estimada</span>
+                        <span id="receipt-delivery" class="font-semibold text-emerald-600">-</span>
+                    </div>
+                </div>
+                <div class="border-t pt-4">
+                    <h3 class="text-xs uppercase font-bold text-zinc-400 mb-3" data-i18n="receipt_items_bought">Prendas Adquiridas</h3>
+                    <div id="receipt-items-container" class="space-y-2 text-sm divide-y divide-zinc-100"></div>
+                </div>
+                <div class="border-t pt-4 flex justify-between items-center">
+                    <span class="font-bold uppercase tracking-wider text-sm" data-i18n="receipt_total_paid">Total Pagado:</span>
+                    <span id="receipt-total" class="text-2xl font-black">$0.00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: LOGIN & REGISTRATION -->
+        <section id="view-login" class="hidden max-w-md mx-auto">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex border-b border-zinc-800">
+                    <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 pb-3 text-sm font-bold uppercase tracking-wider text-white border-b-2 border-white" data-i18n="auth_tab_login">
+                        Iniciar Sesión
+                    </button>
+                    <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 pb-3 text-sm font-bold uppercase tracking-wider text-zinc-500 border-b-2 border-transparent" data-i18n="auth_tab_register">
+                        Registrarse
+                    </button>
+                </div>
+                <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_email">Correo</label>
+                        <input type="email" id="login-email" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_password">Contraseña</label>
+                        <input type="password" id="login-password" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-white">
+                    </div>
+                    <button type="submit" class="w-full bg-white text-black font-black uppercase py-2.5 rounded hover:bg-zinc-200 transition" data-i18n="btn_enter">Entrar</button>
+                    <div class="pt-4 border-t border-zinc-800 space-y-2">
+                        <p class="text-[11px] text-zinc-500 uppercase text-center" data-i18n="auth_test_users">Cuentas Demo:</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="autoFillLogin('admin@bonez.com', 'admin123')" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs py-1.5 rounded transition">🔑 Admin</button>
+                            <button type="button" onclick="autoFillLogin('cliente@bonez.com', 'cliente123')" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs py-1.5 rounded transition">👤 Cliente</button>
+                        </div>
+                    </div>
+                </form>
+                <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_full_name">Nombre</label>
+                        <input type="text" id="register-nombre" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_email">Correo</label>
+                        <input type="email" id="register-email" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_password">Contraseña</label>
+                        <input type="password" id="register-password" minlength="6" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white">
+                    </div>
+                    <button type="submit" class="w-full bg-white text-black font-black uppercase py-2.5 rounded hover:bg-zinc-200 transition" data-i18n="btn_create_account">Crear Cuenta</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- VIEW: ADMIN PRODUCT FORM -->
+        <section id="view-form" class="hidden max-w-xl mx-auto">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-4">
+                    <h2 class="text-xl font-black uppercase text-white">Prenda</h2>
+                    <button onclick="showView('view-catalog')" class="text-xs text-zinc-400 hover:text-white">Cancelar</button>
+                </div>
+                <form id="product-form" onsubmit="handleProductFormSubmit(event)" class="space-y-4">
+                    <input type="hidden" id="prod-id">
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Nombre</label>
+                        <input type="text" id="prod-nombre" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Descripción</label>
+                        <textarea id="prod-descripcion" rows="3" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Precio ($ USD)</label>
+                            <input type="number" step="0.01" min="1" id="prod-precio" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Stock</label>
+                            <input type="number" min="0" id="prod-stock" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-white text-black font-black uppercase py-2.5 rounded hover:bg-zinc-200 transition">Guardar Prenda</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- VIEW: ORDERS -->
+        <section id="view-orders" class="hidden max-w-3xl mx-auto space-y-6">
+            <h2 class="text-2xl font-black uppercase tracking-tight text-white" data-i18n="nav_my_orders">Mis Pedidos</h2>
+            <div id="orders-container" class="space-y-4"></div>
+        </section>
+
+        <!-- VIEW: PROFILE -->
+        <section id="view-profile" class="hidden max-w-xl mx-auto">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-zinc-800 rounded-full flex items-center justify-center text-2xl font-black text-white">☠️</div>
+                    <div>
+                        <h2 id="prof-nombre" class="text-xl font-black uppercase text-white">-</h2>
+                        <p id="prof-email" class="text-xs text-zinc-400">-</p>
+                        <span id="prof-rol" class="inline-block mt-1 text-[10px] bg-zinc-800 px-2 py-0.5 rounded uppercase text-zinc-300 font-bold">-</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 border-t border-zinc-800 pt-6">
+                    <div class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
+                        <span class="text-xs text-zinc-500 uppercase tracking-widest block font-bold">Pedidos</span>
+                        <span id="prof-count" class="text-2xl font-black text-white">0</span>
+                    </div>
+                    <div class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
+                        <span class="text-xs text-zinc-500 uppercase tracking-widest block font-bold">Total Gastado</span>
+                        <span id="prof-spent" class="text-2xl font-black text-white">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-zinc-800 bg-zinc-950 py-6 text-center text-xs text-zinc-500">
+        © 2025 BoneZ Streetwear Co. — All rights reserved.
+    </footer>
+
+    <!-- SCRIPTS -->
+    <script src="js/i18n.js"></script>
+    <script src="js/store.js"></script>
+</body>
+</html>

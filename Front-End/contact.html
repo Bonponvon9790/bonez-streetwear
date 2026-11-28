@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-zinc-950 text-zinc-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoneZ — Support & Contact</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="flex flex-col min-h-full">
+
+    <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur border-b border-zinc-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2 group">
+                <span class="text-2xl">☠️</span>
+                <div>
+                    <span class="text-xl font-black tracking-widest uppercase text-white group-hover:text-zinc-400 transition">BoneZ</span>
+                    <span class="block text-[10px] uppercase tracking-widest text-zinc-400" data-i18n="tagline">Streetwear Co.</span>
+                </div>
+            </a>
+
+            <nav class="flex items-center gap-6 text-sm font-medium text-zinc-300">
+                <a href="index.html" class="hover:text-white transition" data-i18n="nav_home">Inicio</a>
+                <a href="store.html" class="hover:text-white transition" data-i18n="nav_shop">Tienda</a>
+                <a href="about.html" class="hover:text-white transition" data-i18n="nav_about">Nosotros</a>
+                <a href="contact.html" class="text-white font-bold" data-i18n="nav_support">Soporte</a>
+            </nav>
+
+            <select id="lang-select" onchange="setLanguage(this.value)" class="bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 py-1.5 px-2.5 rounded focus:outline-none uppercase font-semibold">
+                <option value="es">🇪🇸 ES</option>
+                <option value="en">🇺🇸 EN</option>
+                <option value="fr">🇫🇷 FR</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-xl mx-auto w-full px-4 py-16">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 sm:p-10 space-y-6">
+            <div class="space-y-1">
+                <h1 class="text-3xl font-black uppercase text-white" data-i18n="contact_title">Contacto & Soporte</h1>
+                <p class="text-xs text-zinc-400" data-i18n="contact_subtitle">
+                    ¿Dudas con tu talla, envíos internacionales o estado de tu pedido? Escríbenos directamente.
+                </p>
+            </div>
+
+            <form onsubmit="submitContact(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_full_name">Nombre Completo</label>
+                    <input type="text" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-white">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="auth_email">Correo Electrónico</label>
+                    <input type="email" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-white">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase font-bold text-zinc-400 mb-1" data-i18n="contact_msg">Mensaje</label>
+                    <textarea rows="4" required class="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-white"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-white text-black font-black uppercase tracking-wider py-3 rounded hover:bg-zinc-200 transition" data-i18n="btn_send_msg">
+                    Enviar Mensaje
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="border-t border-zinc-800 bg-zinc-950 py-6 text-center text-xs text-zinc-500">
+        © 2025 BoneZ Streetwear Co. — All rights reserved.
+    </footer>
+
+    <script src="js/i18n.js"></script>
+    <script>
+        function submitContact(e) {
+            e.preventDefault();
+            alert(t('contact_sent_alert'));
+            e.target.reset();
+        }
+    </script>
+</body>
+</html>
