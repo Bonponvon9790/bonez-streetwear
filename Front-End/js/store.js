@@ -1,10 +1,10 @@
 /**
  * ==============================================================================
- * BONEZ STREETWEAR - STORE ENGINE (DISEÑO Y VISTAS ORIGINALES)
+ * BONEZ STREETWEAR - STORE ENGINE (NATIVO & CORREGIDO)
  * ==============================================================================
  */
 
-// 1. Catálogo Oficial BoneZ (Datos idénticos a tus capturas)
+// 1. Catálogo Oficial BoneZ
 const ORIGINAL_PRODUCTS = [
     { 
         id: 1, 
@@ -128,7 +128,7 @@ const ORIGINAL_PRODUCTS = [
     }
 ];
 
-// 2. Estado de la Aplicación
+// 2. Estado
 let productsState = [...ORIGINAL_PRODUCTS];
 let cartState = JSON.parse(localStorage.getItem('bonez_cart')) || [];
 let currentUser = JSON.parse(localStorage.getItem('bonez_user')) || null;
@@ -138,13 +138,13 @@ let currentSort = 'default';
 
 // 3. Inicialización
 document.addEventListener('DOMContentLoaded', () => {
-    renderUserUI();
     updateCartUI();
+    renderUserUI();
     applyFiltersAndRender();
     setupEventListeners();
 });
 
-// 4. Filtrado y Ordenamiento
+// 4. Catálogo, Filtros y Búsqueda
 window.filterCategory = function(cat) {
     currentCategory = cat || 'all';
     applyFiltersAndRender();
@@ -158,18 +158,17 @@ window.sortProducts = function(order) {
 function applyFiltersAndRender() {
     let items = [...productsState];
 
-    // Búsqueda por texto
+    // Búsqueda
     if (currentSearch) {
         const q = currentSearch.toLowerCase();
         items = items.filter(p => 
             p.nombre.toLowerCase().includes(q) || 
-            (p.subtitulo && p.subtitulo.toLowerCase().includes(q)) ||
-            p.descripcion.toLowerCase().includes(q)
+            (p.subtitulo && p.subtitulo.toLowerCase().includes(q))
         );
     }
 
     // Categoría
-    if (currentCategory && currentCategory !== 'all' && currentCategory !== 'todas') {
+    if (currentCategory && currentCategory !== 'all' && currentCategory !== 'todas las categorías' && currentCategory !== 'todas') {
         items = items.filter(p => p.categoria.toLowerCase() === currentCategory.toLowerCase());
     }
 
@@ -183,7 +182,6 @@ function applyFiltersAndRender() {
     renderCatalogGrid(items);
 }
 
-// 5. Render del Catálogo (Exacto a tu Captura 1)
 function renderCatalogGrid(items) {
     const grid = document.getElementById('products-grid') || 
                  document.getElementById('products-container') || 
@@ -195,7 +193,7 @@ function renderCatalogGrid(items) {
     if (items.length === 0) {
         grid.innerHTML = `
             <div class="col-span-full text-center py-24 text-neutral-500 font-mono">
-                <p class="text-xl font-bold uppercase text-white">No hay prendas disponibles</p>
+                <p class="text-xl font-bold uppercase text-white">No se encontraron piezas</p>
             </div>
         `;
         return;
@@ -235,7 +233,7 @@ function renderCatalogGrid(items) {
     `).join('');
 }
 
-// 6. Carrito Reactivo (Contador en Header, Subtotal y Persistencia)
+// 5. Carrito de Compras (Icono SVG + Contador Flotante)
 function calculateSubtotal() {
     return cartState.reduce((sum, item) => sum + (item.precio * item.quantity), 0);
 }
@@ -286,29 +284,35 @@ function saveCart() {
     localStorage.setItem('bonez_cart', JSON.stringify(cartState));
 }
 
+// ACTUALIZACIÓN ROBUSTA: Reconstruye el botón del carrito asegurando el icono SVG y el badge
 function updateCartUI() {
     const totalCount = cartState.reduce((sum, item) => sum + item.quantity, 0);
     const subtotal = calculateSubtotal();
 
-    // Actualizar círculo blanco sobre el ícono del carrito en el Header
-    document.querySelectorAll('#cart-count, #cart-badge, .cart-count, [data-cart-count]').forEach(badge => {
-        badge.textContent = totalCount;
-    });
+    // 1. Reconstruir el botón del carrito en el navbar (mantiene el ícono y coloca el badge)
+    const cartButton = document.getElementById('cart-btn') || 
+                       document.getElementById('open-cart-btn') || 
+                       document.querySelector('header button[onclick*="Cart"], header a[onclick*="Cart"]') ||
+                       document.querySelector('header button:has(svg)');
 
-    // Detectar badge span dentro del botón del carrito en el header
-    document.querySelectorAll('header button, header a').forEach(btn => {
-        if (btn.querySelector('svg') || (btn.getAttribute('onclick') || '').includes('Cart')) {
-            const span = btn.querySelector('span');
-            if (span) span.textContent = totalCount;
-        }
-    });
+    if (cartButton) {
+        cartButton.className = "relative p-2 bg-neutral-900 border border-neutral-800 rounded-lg text-white hover:border-neutral-700 transition-colors flex items-center justify-center";
+        cartButton.innerHTML = `
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+            </svg>
+            <span class="absolute -top-1.5 -right-1.5 bg-white text-black font-mono font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow">
+                ${totalCount}
+            </span>
+        `;
+    }
 
-    // Subtotal en el Drawer
+    // 2. Subtotal en el Drawer
     document.querySelectorAll('#cart-subtotal, #cart-total, #drawer-subtotal').forEach(el => {
         el.textContent = `$${subtotal.toFixed(2)}`;
     });
 
-    // Items del Drawer
+    // 3. Items del Drawer
     const container = document.getElementById('cart-items') || 
                       document.getElementById('cart-drawer-items') || 
                       document.querySelector('#cart-sidebar .overflow-y-auto') ||
@@ -348,7 +352,7 @@ function updateCartUI() {
     `).join('');
 }
 
-// 7. Apertura y Cierre Inmediato del Carrito
+// 6. Apertura y Cierre Inmediato del Carrito (X, Overlay, Tecla Esc)
 function getDrawer() {
     return document.getElementById('cart-drawer') || 
            document.getElementById('cart-sidebar') || 
@@ -365,13 +369,13 @@ window.openCart = function() {
     const drawer = getDrawer();
     const overlay = getOverlay();
     if (drawer) {
+        drawer.style.setProperty('transform', 'translateX(0%)', 'important');
         drawer.classList.remove('translate-x-full');
         drawer.classList.add('translate-x-0');
-        drawer.style.transform = 'translateX(0%)';
     }
     if (overlay) {
+        overlay.style.setProperty('display', 'block', 'important');
         overlay.classList.remove('hidden', 'opacity-0');
-        overlay.style.display = 'block';
     }
 };
 
@@ -379,13 +383,13 @@ window.closeCart = function() {
     const drawer = getDrawer();
     const overlay = getOverlay();
     if (drawer) {
+        drawer.style.setProperty('transform', 'translateX(100%)', 'important');
         drawer.classList.add('translate-x-full');
         drawer.classList.remove('translate-x-0');
-        drawer.style.transform = 'translateX(100%)';
     }
     if (overlay) {
+        overlay.style.setProperty('display', 'none', 'important');
         overlay.classList.add('hidden', 'opacity-0');
-        overlay.style.display = 'none';
     }
 };
 
@@ -394,18 +398,22 @@ window.toggleCart = function(force) {
     else if (force === false) window.closeCart();
     else {
         const drawer = getDrawer();
-        if (drawer && drawer.classList.contains('translate-x-0')) window.closeCart();
-        else window.openCart();
+        if (drawer && (drawer.classList.contains('translate-x-0') || drawer.style.transform === 'translateX(0%)')) {
+            window.closeCart();
+        } else {
+            window.openCart();
+        }
     }
 };
 
-// 8. Control de Pago (Obligatorio Iniciar Sesión)
+// 7. Flujo de Pago y Navegación SPA
 window.goToCheckout = function() {
     if (cartState.length === 0) {
         alert('Tu carrito está vacío. Agrega prendas antes de proceder.');
         return;
     }
 
+    // Bloqueo estricto: Obligatorio tener sesión iniciada
     if (!currentUser) {
         window.closeCart();
         window.openAuthModal();
@@ -416,7 +424,6 @@ window.goToCheckout = function() {
     window.showView('checkout');
 };
 
-// 9. Navegación SPA Nativa
 window.showView = function(viewName) {
     const views = {
         'store': document.getElementById('view-store') || document.getElementById('view-catalog'),
@@ -445,7 +452,7 @@ window.showView = function(viewName) {
     if (target === 'orders') renderOrdersView();
 };
 
-// 10. Render de la Vista de Checkout (CONFIRMAR COMPRA)
+// 8. Render del Checkout (CONFIRMAR COMPRA)
 function renderCheckoutView() {
     const subtotal = calculateSubtotal();
     const checkoutView = document.getElementById('view-checkout');
@@ -453,8 +460,8 @@ function renderCheckoutView() {
 
     // Resumen de Artículos
     const itemsContainer = document.getElementById('checkout-items') || 
-                           checkoutView.querySelector('.bg-neutral-900\\/50') ||
-                           checkoutView.querySelector('.space-y-4');
+                           checkoutView.querySelector('.space-y-4') ||
+                           checkoutView.querySelector('.bg-neutral-900\\/50');
 
     if (itemsContainer) {
         itemsContainer.innerHTML = cartState.map(i => `
@@ -482,7 +489,7 @@ function renderCheckoutView() {
     });
 }
 
-// 11. Confirmar Pedido y Pasar al Comprobante Oficial
+// 9. Confirmar Compra y Factura
 window.confirmOrder = function() {
     if (cartState.length === 0) return;
 
@@ -523,7 +530,6 @@ window.confirmOrder = function() {
         });
     }
 
-    // Vaciar carrito
     cartState = [];
     saveCart();
     updateCartUI();
@@ -531,7 +537,7 @@ window.confirmOrder = function() {
     window.showView('receipt');
 };
 
-// 12. Render de "Mis Pedidos"
+// 10. Mis Pedidos
 function renderOrdersView() {
     const container = document.getElementById('orders-list') || 
                       document.getElementById('mis-pedidos-list') || 
@@ -560,7 +566,7 @@ function renderOrdersView() {
     `).join('');
 }
 
-// 13. Modal de Zoom / Detalle de Producto
+// 11. Modal de Detalle / Zoom
 window.openDetailModal = function(productId) {
     const product = productsState.find(p => p.id === productId);
     if (!product) return;
@@ -599,19 +605,20 @@ window.openDetailModal = function(productId) {
     `;
 };
 
-// 14. Autenticación (Idéntica a tu Captura 2)
+// 12. Autenticación (Botón INGRESAR / Badge Goth Skater)
 function renderUserUI() {
     const ordersNav = Array.from(document.querySelectorAll('nav a, header a')).find(a => 
         (a.textContent || '').trim().toLowerCase() === 'mis pedidos'
     );
 
-    const authArea = document.getElementById('user-profile-badge') || 
-                     document.getElementById('login-btn') || 
-                     document.getElementById('auth-button') ||
-                     Array.from(document.querySelectorAll('header button, header a')).find(b => {
-                         const t = (b.textContent || '').trim().toUpperCase();
-                         return t === 'INGRESAR' || t.includes('CLIENTE') || t.includes('ADMIN');
-                     });
+    // Buscar contenedor o botón de auth en el Header
+    let authArea = document.getElementById('user-profile-badge') || 
+                   document.getElementById('login-btn') || 
+                   document.getElementById('auth-button') ||
+                   Array.from(document.querySelectorAll('header button, header a')).find(b => {
+                       const t = (b.textContent || '').trim().toUpperCase();
+                       return t === 'INGRESAR' || t.includes('CLIENTE') || t.includes('ADMIN');
+                   });
 
     if (currentUser) {
         if (ordersNav) {
@@ -620,10 +627,10 @@ function renderUserUI() {
         }
         if (authArea) {
             authArea.outerHTML = `
-                <div id="user-profile-badge" class="flex items-center gap-2 bg-neutral-900 border border-neutral-800 px-3 py-1.5 rounded cursor-pointer" onclick="window.logoutUser()" title="Clic para cerrar sesión">
+                <div id="user-profile-badge" class="flex items-center gap-2 bg-neutral-900 border border-neutral-800 px-3 py-1.5 rounded cursor-pointer hover:border-neutral-700 transition-colors" onclick="window.logoutUser()" title="Clic para cerrar sesión">
                     <span class="text-xs font-bold text-white uppercase font-mono">${escapeHTML(currentUser.username)}</span>
                     <span class="text-[9px] bg-neutral-800 text-neutral-300 px-1.5 py-0.5 rounded uppercase font-mono font-bold">${currentUser.role.toUpperCase()}</span>
-                    <span class="w-1.5 h-3 bg-yellow-500 rounded-sm ml-1"></span>
+                    <span class="w-1.5 h-3 bg-yellow-500 rounded-sm ml-0.5"></span>
                 </div>
             `;
         }
@@ -632,9 +639,8 @@ function renderUserUI() {
             ordersNav.classList.add('hidden');
             ordersNav.style.display = 'none';
         }
-        const badge = document.getElementById('user-profile-badge');
-        if (badge) {
-            badge.outerHTML = `
+        if (authArea && authArea.id === 'user-profile-badge') {
+            authArea.outerHTML = `
                 <button id="login-btn" onclick="window.openAuthModal()" class="bg-white hover:bg-neutral-200 text-black font-mono font-bold text-xs uppercase px-4 py-2 rounded transition-colors">
                     INGRESAR
                 </button>
@@ -656,13 +662,11 @@ window.openAuthModal = function() {
         <div class="bg-neutral-900 border border-neutral-800 w-full max-w-md p-6 rounded-xl relative text-white font-sans shadow-2xl">
             <button onclick="document.getElementById('bonez-auth-modal').remove()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl font-bold">&times;</button>
             
-            <!-- Pestañas -->
             <div class="flex border-b border-neutral-800 mb-6">
-                <button class="flex-1 py-2 text-center text-xs font-bold uppercase tracking-wider text-white border-b-2 border-white">INICIAR SESIÓN</button>
-                <button class="flex-1 py-2 text-center text-xs font-bold uppercase tracking-wider text-neutral-500">REGISTRARSE</button>
+                <button type="button" class="flex-1 py-2 text-center text-xs font-bold uppercase tracking-wider text-white border-b-2 border-white">INICIAR SESIÓN</button>
+                <button type="button" class="flex-1 py-2 text-center text-xs font-bold uppercase tracking-wider text-neutral-500">REGISTRARSE</button>
             </div>
 
-            <!-- Formulario -->
             <form onsubmit="window.handleLoginSubmit(event)" class="space-y-4">
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">CORREO ELECTRÓNICO</label>
@@ -677,14 +681,13 @@ window.openAuthModal = function() {
                 </button>
             </form>
 
-            <!-- Cuentas de prueba -->
             <div class="mt-6 pt-4 border-t border-neutral-800 text-center">
                 <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-3">CUENTAS DE PRUEBA:</span>
                 <div class="flex gap-2">
-                    <button onclick="window.loginAs('Admin', 'ADMIN')" class="flex-1 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 rounded py-2 text-xs text-neutral-300 font-bold transition-colors">
+                    <button type="button" onclick="window.loginAs('Admin', 'ADMIN')" class="flex-1 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 rounded py-2 text-xs text-neutral-300 font-bold transition-colors">
                         🔑 Admin
                     </button>
-                    <button onclick="window.loginAs('Goth Skater', 'CLIENTE')" class="flex-1 bg-neutral-950 hover:bg-neutral-800 border-2 border-yellow-500 rounded py-2 text-xs text-white font-bold transition-colors">
+                    <button type="button" onclick="window.loginAs('Goth Skater', 'CLIENTE')" class="flex-1 bg-neutral-950 hover:bg-neutral-800 border-2 border-yellow-500 rounded py-2 text-xs text-white font-bold transition-colors">
                         👤 Cliente
                     </button>
                 </div>
@@ -695,7 +698,7 @@ window.openAuthModal = function() {
 
 window.handleLoginSubmit = function(e) {
     e.preventDefault();
-    const email = document.getElementById('auth-email-input').value.toLowerCase();
+    const email = (document.getElementById('auth-email-input').value || '').toLowerCase();
     if (email.includes('admin')) {
         window.loginAs('Admin', 'ADMIN');
     } else {
@@ -717,9 +720,8 @@ window.logoutUser = function() {
     window.location.reload();
 };
 
-// 15. Manejadores de Eventos Globales (Cierre X, Filtros, Selects)
+// 13. Event Listeners (Cierre X, Filtros, Selects)
 function setupEventListeners() {
-    // Interceptar clics
     document.addEventListener('click', (e) => {
         const drawer = getDrawer();
 
@@ -731,6 +733,7 @@ function setupEventListeners() {
             return;
         }
 
+        // Clic en cualquier botón dentro del drawer que tenga una X o SVG
         if (drawer && drawer.contains(e.target)) {
             const btn = e.target.closest('button');
             if (btn) {
@@ -821,7 +824,7 @@ function setupEventListeners() {
         });
     });
 
-    // Tecla Esc
+    // Tecla Esc para cerrar modales y carrito
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             window.closeCart();
@@ -833,7 +836,7 @@ function setupEventListeners() {
     });
 }
 
-// 16. Helper Anti-XSS
+// 14. Helper Anti-XSS
 function escapeHTML(str) {
     if (!str) return '';
     return String(str)
