@@ -1,848 +1,818 @@
 /**
- * ==============================================================================
- * BONEZ STREETWEAR - STORE ENGINE (NATIVO & CORREGIDO)
- * ==============================================================================
+ * BoneZ Streetwear - Store Engine
+ * Login, Sign-up, Cart System, Native Views & Catalog
  */
 
-// 1. Catálogo Oficial BoneZ
-const ORIGINAL_PRODUCTS = [
-    { 
-        id: 1, 
-        nombre: "JEANS SLIM FIT", 
-        categoria: "Pantalones", 
-        precio: 39.99, 
-        stock: 22, 
-        imagen: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Azul oscuro", 
-        descripcion: "Jeans slim fit de mezclilla pesada japonesa con corte ajustado moderno y detalles anatómicos discretos." 
-    },
-    { 
-        id: 2, 
-        nombre: "BONEZ SKULL HEAVYWEIGHT HOODIE", 
-        categoria: "Sudaderas", 
-        precio: 64.99, 
-        stock: 17, 
-        imagen: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Sudadera negra oversize 450GSM con serigrafía de calavera en espalda.", 
-        descripcion: "Sudadera pesada de 450 GSM con serigrafía de alta densidad y calce oversize." 
-    },
-    { 
-        id: 3, 
-        nombre: "DEATH VALLEY ACID WASH HOODIE", 
-        categoria: "Sudaderas", 
-        precio: 69.99, 
-        stock: 11, 
-        imagen: "https://images.unsplash.com/photo-1509967419530-da38b4704bc6?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Hoodie corte skate desgastado con lavado ácido y bordado en pecho.", 
-        descripcion: "Lavado ácido artesanal con textura suave y capucha doble forrada." 
-    },
-    { 
-        id: 4, 
-        nombre: "CYBER SKELETON ZIP-UP HOODIE", 
-        categoria: "Sudaderas", 
-        precio: 74.99, 
-        stock: 10, 
-        imagen: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Sudadera con cremallera completa, estampados reflectantes en mangas.", 
-        descripcion: "Cremallera metálica reforzada y detalles reflectantes nocturnos." 
-    },
-    { 
-        id: 5, 
-        nombre: "RIBCAGE ANATOMICAL TEE", 
-        categoria: "Camisetas", 
-        precio: 34.99, 
-        stock: 25, 
-        imagen: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Camiseta negra 100% algodón peinado con radiografía torácica serigrafiada.", 
-        descripcion: "Algodón peinado 240 GSM de máxima durabilidad y corte boxy." 
-    },
-    { 
-        id: 6, 
-        nombre: "SKELETON PEACE SIGN TEE", 
-        categoria: "Camisetas", 
-        precio: 32.50, 
-        stock: 30, 
-        imagen: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Camiseta streetwear boxy fit con mano esquelética haciendo señal de paz.", 
-        descripcion: "Estampado monocromático suave al tacto y cuello redondo ribeteado." 
-    },
-    { 
-        id: 7, 
-        nombre: "GRIM REAPER VINTAGE TEE", 
-        categoria: "Camisetas", 
-        precio: 36.00, 
-        stock: 20, 
-        imagen: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Tee vintage con diseño gótico gastado y cuello acanalado reforzado.", 
-        descripcion: "Tratamiento envejecido vintage y costuras reforzadas en hombros." 
-    },
-    { 
-        id: 8, 
-        nombre: "ETERNAL SPINE OVERSIZED TEE", 
-        categoria: "Camisetas", 
-        precio: 34.00, 
-        stock: 15, 
-        imagen: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Playera con columna vertebral en la espalda y costuras reforzadas.", 
-        descripcion: "Gráfico anatómico dorsal con tinta indeleble resistente a lavados." 
-    },
-    { 
-        id: 9, 
-        nombre: "RIBCAGE TACTICAL CARGO PANTS", 
-        categoria: "Pantalones", 
-        precio: 140.00, 
-        stock: 22, 
-        imagen: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Pantalón cargo técnico repelente al agua con 8 bolsillos funcionales.", 
-        descripcion: "Tela ripstop impermeable con bolsillos tácticos y tiradores metálicos." 
-    },
-    { 
-        id: 10, 
-        nombre: "SKULL EMBROIDERED BEANIE", 
-        categoria: "Accesorios", 
-        precio: 35.00, 
-        stock: 14, 
-        imagen: "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Gorro tejido en punto grueso con bordado de calavera 3D.", 
-        descripcion: "Tejido acrílico térmico ultra suave de elasticidad adaptable." 
-    },
-    { 
-        id: 11, 
-        nombre: "CYBER SKELETON BALACLAVA", 
-        categoria: "Accesorios", 
-        precio: 45.00, 
-        stock: 8, 
-        imagen: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Pasamontañas técnico respirable con mandíbula reflectante a la luz.", 
-        descripcion: "Material elástico transpirable con estampado reflectante en mandíbula." 
-    },
-    { 
-        id: 12, 
-        nombre: "FEMUR BONE INDUSTRIAL BELT", 
-        categoria: "Accesorios", 
-        precio: 40.00, 
-        stock: 11, 
-        imagen: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80", 
-        subtitulo: "Cinturón de nylon militar de 150 cm con grabado láser de medidas.", 
-        descripcion: "Hebilla de aleación de zinc de liberación rápida y nylon balístico." 
-    }
+// ==========================================
+// 1. ESTADO GLOBAL DE LA APLICACIÓN
+// ==========================================
+const API_BASE_URL = 'https://bonez-streetwear.onrender.com/api';
+
+const DEFAULT_PRODUCTS = [
+  { id: 1, nombre: "JEANS SLIM FIT", categoria: "Pantalones", precio: 39.99, stock: 22, descripcion: "Jeans slim fit de corte moderno en denim negro lavado con costuras reforzadas.", imagen: "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=600&q=80" },
+  { id: 2, nombre: "BONEZ SKULL HEAVYWEIGHT HOODIE", categoria: "Sudaderas", precio: 64.99, stock: 17, descripcion: "Sudadera de algodón pesado de 450 GSM con serigrafía táctil de calavera gótica.", imagen: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=600&q=80" },
+  { id: 3, nombre: "DEATH VALLEY ACID WASH HOODIE", categoria: "Sudaderas", precio: 69.99, stock: 11, descripcion: "Sudadera con tratamiento acid wash vintage y corte relajado oversized.", imagen: "https://images.unsplash.com/photo-1509967419530-da38b4704bc6?auto=format&fit=crop&w=600&q=80" },
+  { id: 4, nombre: "CYBER SKELETON ZIP-UP HOODIE", categoria: "Sudaderas", precio: 74.99, stock: 10, descripcion: "Chaqueta zip-up con gráficos biomecánicos y cremallera metálica YKK.", imagen: "https://images.unsplash.com/photo-1578587018452-892bacefd3f2?auto=format&fit=crop&w=600&q=80" },
+  { id: 5, nombre: "RIBCAGE ANATOMICAL TEE", categoria: "Camisetas", precio: 34.99, stock: 25, descripcion: "Camiseta de corte oversized con estampado anatómico frontal y dorsal.", imagen: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80" },
+  { id: 6, nombre: "SKELETON PEACE SIGN TEE", categoria: "Camisetas", precio: 32.50, stock: 30, descripcion: "Camiseta gráfica en algodón peinado 100% con estampado BoneZ Peace.", imagen: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=600&q=80" },
+  { id: 7, nombre: "GRIM REAPER VINTAGE TEE", categoria: "Camisetas", precio: 36.00, stock: 20, descripcion: "Camiseta estilo vintage wash con ilustración gótica inspirada en los 90.", imagen: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=600&q=80" },
+  { id: 8, nombre: "ETERNAL SPINE OVERSIZED TEE", categoria: "Camisetas", precio: 34.00, stock: 15, descripcion: "Camiseta de cuello cerrado con detalle de columna vertebral minimalista.", imagen: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=600&q=80" },
+  { id: 9, nombre: "RIBCAGE TACTICAL CARGO PANTS", categoria: "Pantalones", precio: 140.00, stock: 22, descripcion: "Pantalones cargo de alta durabilidad con 6 bolsillos y correas ajustables.", imagen: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80" },
+  { id: 10, nombre: "SKULL EMBROIDERED BEANIE", categoria: "Accesorios", precio: 35.00, stock: 14, descripcion: "Gorro tejido de canalé con bordado frontal de alta densidad.", imagen: "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=600&q=80" },
+  { id: 11, nombre: "CYBER SKELETON BALACLAVA", categoria: "Accesorios", precio: 45.00, stock: 8, descripcion: "Pasamontañas técnico transpirable con detalles reflectantes góticos.", imagen: "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80" },
+  { id: 12, nombre: "FEMUR BONE INDUSTRIAL BELT", categoria: "Accesorios", precio: 40.00, stock: 11, descripcion: "Cinturón de lona táctica de 140cm con hebilla de liberación rápida grabada.", imagen: "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=600&q=80" }
 ];
 
-// 2. Estado
-let productsState = [...ORIGINAL_PRODUCTS];
-let cartState = JSON.parse(localStorage.getItem('bonez_cart')) || [];
+let products = [...DEFAULT_PRODUCTS];
+let cart = JSON.parse(localStorage.getItem('bonez_cart')) || [];
 let currentUser = JSON.parse(localStorage.getItem('bonez_user')) || null;
-let currentSearch = '';
-let currentCategory = 'all';
-let currentSort = 'default';
+let lastOrder = null;
 
-// 3. Inicialización
+// ==========================================
+// 2. INICIALIZACIÓN
+// ==========================================
 document.addEventListener('DOMContentLoaded', () => {
-    updateCartUI();
-    renderUserUI();
-    applyFiltersAndRender();
-    setupEventListeners();
+  initUserSession();
+  fetchProducts();
+  setupEventListeners();
+  renderCartButtonBadge();
+  setupAuthModalDOM();
 });
 
-// 4. Catálogo, Filtros y Búsqueda
-window.filterCategory = function(cat) {
-    currentCategory = cat || 'all';
-    applyFiltersAndRender();
-};
-
-window.sortProducts = function(order) {
-    currentSort = order || 'default';
-    applyFiltersAndRender();
-};
-
-function applyFiltersAndRender() {
-    let items = [...productsState];
-
-    // Búsqueda
-    if (currentSearch) {
-        const q = currentSearch.toLowerCase();
-        items = items.filter(p => 
-            p.nombre.toLowerCase().includes(q) || 
-            (p.subtitulo && p.subtitulo.toLowerCase().includes(q))
-        );
+// ==========================================
+// 3. CARGA DE PRODUCTOS
+// ==========================================
+async function fetchProducts() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/productos`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        products = data.map((p, index) => ({
+          id: p.id || index + 1,
+          nombre: p.nombre || p.name,
+          categoria: p.categoria || p.category || 'Streetwear',
+          precio: parseFloat(p.precio || p.price || 0),
+          stock: p.stock !== undefined ? parseInt(p.stock) : 10,
+          descripcion: p.descripcion || p.description || 'Prenda exclusiva BoneZ.',
+          imagen: p.imagen || p.image || DEFAULT_PRODUCTS[index % DEFAULT_PRODUCTS.length].imagen
+        }));
+      }
     }
-
-    // Categoría
-    if (currentCategory && currentCategory !== 'all' && currentCategory !== 'todas las categorías' && currentCategory !== 'todas') {
-        items = items.filter(p => p.categoria.toLowerCase() === currentCategory.toLowerCase());
-    }
-
-    // Ordenar por precio
-    if (currentSort === 'asc' || currentSort === 'price-asc') {
-        items.sort((a, b) => a.precio - b.precio);
-    } else if (currentSort === 'desc' || currentSort === 'price-desc') {
-        items.sort((a, b) => b.precio - a.precio);
-    }
-
-    renderCatalogGrid(items);
+  } catch (err) {
+    console.warn('Conectando catálogo local...');
+  }
+  renderCatalog(products);
 }
 
-function renderCatalogGrid(items) {
-    const grid = document.getElementById('products-grid') || 
-                 document.getElementById('products-container') || 
-                 document.getElementById('product-grid') || 
-                 document.querySelector('main .grid');
+// ==========================================
+// 4. RENDERIZADO DEL CATÁLOGO
+// ==========================================
+function renderCatalog(items) {
+  const container = document.getElementById('products-container') || document.querySelector('.grid');
+  if (!container) return;
 
-    if (!grid) return;
+  if (items.length === 0) {
+    container.innerHTML = `
+      <div class="col-span-full text-center py-16 text-zinc-500">
+        <p class="text-xl">No se encontraron productos coincidentes.</p>
+      </div>`;
+    return;
+  }
 
-    if (items.length === 0) {
-        grid.innerHTML = `
-            <div class="col-span-full text-center py-24 text-neutral-500 font-mono">
-                <p class="text-xl font-bold uppercase text-white">No se encontraron piezas</p>
-            </div>
-        `;
-        return;
-    }
-
-    grid.innerHTML = items.map(p => `
-        <div class="bg-neutral-900/40 border border-neutral-800 rounded-xl overflow-hidden flex flex-col justify-between hover:border-neutral-700 transition-all duration-300">
-            <!-- Imagen con badge superior izquierdo -->
-            <div class="relative aspect-square bg-neutral-950 overflow-hidden cursor-pointer" onclick="window.openDetailModal(${p.id})">
-                <span class="absolute top-2.5 left-2.5 z-10 bg-black/70 backdrop-blur-md text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded tracking-wider border border-neutral-700/60 uppercase">
-                    ${p.stock} PIEZAS DISPONIBLES
-                </span>
-                <img src="${p.imagen}" alt="${escapeHTML(p.nombre)}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy">
-            </div>
-
-            <!-- Información -->
-            <div class="p-4 flex flex-col justify-between flex-1">
-                <div>
-                    <h3 class="text-sm font-bold text-white uppercase tracking-tight line-clamp-1">${escapeHTML(p.nombre)}</h3>
-                    <p class="text-[11px] text-neutral-400 mt-1 line-clamp-2 leading-relaxed">${escapeHTML(p.subtitulo || p.descripcion)}</p>
-                </div>
-
-                <!-- Footer: Precio + Botones 'Ver Detalle' y '+' -->
-                <div class="mt-4 pt-3 border-t border-neutral-800/80 flex items-center justify-between">
-                    <span class="text-sm font-bold text-white font-mono">$${Number(p.precio).toFixed(2)}</span>
-                    <div class="flex items-center gap-1.5">
-                        <button onclick="window.openDetailModal(${p.id})" class="text-[11px] font-bold text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 px-2.5 py-1.5 rounded transition-colors">
-                            Ver Detalle
-                        </button>
-                        <button onclick="window.addToCart(${p.id})" class="text-sm font-bold text-black bg-white hover:bg-neutral-200 w-7 h-7 flex items-center justify-center rounded transition-colors">
-                            +
-                        </button>
-                    </div>
-                </div>
-            </div>
+  container.innerHTML = items.map(p => `
+    <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl hover:border-zinc-600 transition-all duration-300 flex flex-col group">
+      <div class="relative overflow-hidden aspect-square bg-black">
+        <img src="${p.imagen}" alt="${escapeHTML(p.nombre)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+        <span class="absolute top-3 left-3 bg-black/80 backdrop-blur-md text-[10px] font-bold tracking-wider px-2.5 py-1 rounded text-zinc-300 uppercase border border-zinc-700">
+          ${p.stock} PIEZAS DISPONIBLES
+        </span>
+      </div>
+      <div class="p-5 flex-1 flex flex-col justify-between">
+        <div>
+          <span class="text-xs uppercase font-semibold text-zinc-400 tracking-wider">${escapeHTML(p.categoria)}</span>
+          <h3 class="text-lg font-black text-white tracking-wide mt-1 uppercase line-clamp-1">${escapeHTML(p.nombre)}</h3>
         </div>
-    `).join('');
+        <div class="mt-4 pt-4 border-t border-zinc-800/80 flex items-center justify-between">
+          <div>
+            <span class="text-xs text-zinc-400 block font-medium">PRECIO</span>
+            <span class="text-xl font-black text-white tracking-tight">$${p.precio.toFixed(2)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openProductModal(${p.id})" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white rounded-lg transition-colors border border-zinc-700">
+              Ver Detalle
+            </button>
+            <button onclick="addToCart(${p.id})" class="w-9 h-9 bg-white hover:bg-zinc-200 text-black font-bold rounded-lg transition-transform active:scale-95 flex items-center justify-center text-lg" title="Agregar al Carrito">
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
 }
 
-// 5. Carrito de Compras (Icono SVG + Contador Flotante)
-function calculateSubtotal() {
-    return cartState.reduce((sum, item) => sum + (item.precio * item.quantity), 0);
+// ==========================================
+// 5. CARRITO DE COMPRAS & BADGE EN TIEMPO REAL
+// ==========================================
+function renderCartButtonBadge() {
+  const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartBtn = document.getElementById('cart-btn') || document.querySelector('[data-cart-button]');
+  
+  if (cartBtn) {
+    let badge = document.getElementById('cart-counter-badge');
+    if (!badge) {
+      cartBtn.style.position = 'relative';
+      cartBtn.innerHTML = `
+        <svg class="w-6 h-6 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+        </svg>
+        <span id="cart-counter-badge" class="absolute -top-1.5 -right-1.5 bg-red-600 text-white font-extrabold text-[11px] rounded-full w-5 h-5 flex items-center justify-center border-2 border-black shadow-md">0</span>
+      `;
+      badge = document.getElementById('cart-counter-badge');
+    }
+    if (badge) {
+      badge.textContent = totalCount;
+      badge.style.display = totalCount > 0 ? 'flex' : 'none';
+    }
+  }
+
+  // Actualizar cualquier otro contador en el DOM
+  document.querySelectorAll('.cart-count, #cart-count').forEach(el => {
+    el.textContent = totalCount;
+  });
 }
 
-window.addToCart = function(productId) {
-    const product = productsState.find(p => p.id === productId);
-    if (!product) return;
+function addToCart(productId) {
+  const prod = products.find(p => p.id === productId);
+  if (!prod) return;
 
-    const existing = cartState.find(i => i.id === productId);
-    if (existing) {
-        existing.quantity += 1;
-    } else {
-        cartState.push({
-            id: product.id,
-            nombre: product.nombre,
-            precio: product.precio,
-            imagen: product.imagen,
-            subtitulo: product.subtitulo,
-            quantity: 1
-        });
+  const existing = cart.find(item => item.id === productId);
+  if (existing) {
+    if (existing.quantity >= prod.stock) {
+      showToast('Límite de stock alcanzado para este producto.', 'error');
+      return;
     }
+    existing.quantity++;
+  } else {
+    cart.push({ ...prod, quantity: 1 });
+  }
 
-    saveCart();
-    updateCartUI();
-    window.openCart();
-};
+  saveCart();
+  renderCartDrawer();
+  renderCartButtonBadge();
+  showToast(`+1 "${prod.nombre}" agregado al carrito`, 'success');
+}
 
-window.changeCartQuantity = function(productId, delta) {
-    const item = cartState.find(i => i.id === productId);
-    if (!item) return;
+function updateCartQuantity(productId, delta) {
+  const itemIndex = cart.findIndex(i => i.id === productId);
+  if (itemIndex === -1) return;
 
-    item.quantity += delta;
-    if (item.quantity <= 0) {
-        cartState = cartState.filter(i => i.id !== productId);
-    }
+  const item = cart[itemIndex];
+  const prod = products.find(p => p.id === productId);
+  const maxStock = prod ? prod.stock : 99;
 
-    saveCart();
-    updateCartUI();
-};
+  if (delta > 0 && item.quantity >= maxStock) {
+    showToast('Stock máximo alcanzado', 'error');
+    return;
+  }
 
-window.removeFromCart = function(productId) {
-    cartState = cartState.filter(i => i.id !== productId);
-    saveCart();
-    updateCartUI();
-};
+  item.quantity += delta;
+  if (item.quantity <= 0) {
+    cart.splice(itemIndex, 1);
+  }
+
+  saveCart();
+  renderCartDrawer();
+  renderCartButtonBadge();
+}
+
+function removeFromCart(productId) {
+  cart = cart.filter(i => i.id !== productId);
+  saveCart();
+  renderCartDrawer();
+  renderCartButtonBadge();
+  showToast('Producto eliminado del carrito', 'info');
+}
 
 function saveCart() {
-    localStorage.setItem('bonez_cart', JSON.stringify(cartState));
+  localStorage.setItem('bonez_cart', JSON.stringify(cart));
 }
 
-// ACTUALIZACIÓN ROBUSTA: Reconstruye el botón del carrito asegurando el icono SVG y el badge
-function updateCartUI() {
-    const totalCount = cartState.reduce((sum, item) => sum + item.quantity, 0);
-    const subtotal = calculateSubtotal();
+function toggleCartDrawer(forceState) {
+  const drawer = document.getElementById('cart-drawer') || document.getElementById('cart-sidebar');
+  const backdrop = document.getElementById('cart-backdrop');
+  if (!drawer) return;
 
-    // 1. Reconstruir el botón del carrito en el navbar (mantiene el ícono y coloca el badge)
-    const cartButton = document.getElementById('cart-btn') || 
-                       document.getElementById('open-cart-btn') || 
-                       document.querySelector('header button[onclick*="Cart"], header a[onclick*="Cart"]') ||
-                       document.querySelector('header button:has(svg)');
+  const isHidden = drawer.classList.contains('translate-x-full') || drawer.style.transform.includes('100%');
+  const shouldOpen = forceState !== undefined ? forceState : isHidden;
 
-    if (cartButton) {
-        cartButton.className = "relative p-2 bg-neutral-900 border border-neutral-800 rounded-lg text-white hover:border-neutral-700 transition-colors flex items-center justify-center";
-        cartButton.innerHTML = `
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-            </svg>
-            <span class="absolute -top-1.5 -right-1.5 bg-white text-black font-mono font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow">
-                ${totalCount}
-            </span>
-        `;
-    }
+  if (shouldOpen) {
+    drawer.classList.remove('translate-x-full');
+    drawer.style.setProperty('transform', 'translateX(0%)', 'important');
+    if (backdrop) backdrop.classList.remove('hidden');
+    renderCartDrawer();
+  } else {
+    drawer.classList.add('translate-x-full');
+    drawer.style.setProperty('transform', 'translateX(100%)', 'important');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+}
 
-    // 2. Subtotal en el Drawer
-    document.querySelectorAll('#cart-subtotal, #cart-total, #drawer-subtotal').forEach(el => {
-        el.textContent = `$${subtotal.toFixed(2)}`;
-    });
+function renderCartDrawer() {
+  const container = document.getElementById('cart-items-container') || document.getElementById('cart-items');
+  const totalEl = document.getElementById('cart-total-price') || document.getElementById('cart-total');
+  
+  const subtotal = cart.reduce((sum, item) => sum + (item.precio * item.quantity), 0);
+  if (totalEl) totalEl.textContent = `$${subtotal.toFixed(2)}`;
 
-    // 3. Items del Drawer
-    const container = document.getElementById('cart-items') || 
-                      document.getElementById('cart-drawer-items') || 
-                      document.querySelector('#cart-sidebar .overflow-y-auto') ||
-                      document.querySelector('#cart-drawer .overflow-y-auto');
+  if (!container) return;
 
-    if (!container) return;
+  if (cart.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-20 text-zinc-500">
+        <svg class="w-16 h-16 mx-auto mb-4 stroke-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        </svg>
+        <p class="text-base font-bold text-zinc-400">Tu carrito está vacío</p>
+        <p class="text-xs text-zinc-600 mt-1">Agrega prendas exclusivas del catálogo.</p>
+      </div>`;
+    return;
+  }
 
-    if (cartState.length === 0) {
-        container.innerHTML = `
-            <div class="h-64 flex flex-col items-center justify-center text-neutral-500 font-mono text-center p-6">
-                <p class="text-sm font-bold uppercase text-white">Tu carrito está vacío</p>
-                <p class="text-xs mt-1 text-neutral-500">Agrega prendas desde la tienda.</p>
-            </div>
-        `;
-        return;
-    }
-
-    container.innerHTML = cartState.map(item => `
-        <div class="flex gap-4 p-4 bg-neutral-950 border border-neutral-900 mb-3 items-center rounded-lg">
-            <img src="${item.imagen}" alt="${escapeHTML(item.nombre)}" class="w-14 h-14 object-cover rounded bg-neutral-900">
-            <div class="flex-1 min-w-0">
-                <h4 class="text-xs font-bold text-white uppercase truncate font-mono">${escapeHTML(item.nombre)}</h4>
-                <p class="text-xs text-neutral-400 font-mono mt-0.5">$${Number(item.precio).toFixed(2)} c/u</p>
-                <div class="flex items-center gap-2 mt-2">
-                    <button onclick="window.changeCartQuantity(${item.id}, -1)" class="w-6 h-6 bg-neutral-800 hover:bg-neutral-700 text-white font-mono flex items-center justify-center text-xs rounded">-</button>
-                    <span class="font-mono text-xs text-white px-2 font-bold">${item.quantity}</span>
-                    <button onclick="window.changeCartQuantity(${item.id}, 1)" class="w-6 h-6 bg-neutral-800 hover:bg-neutral-700 text-white font-mono flex items-center justify-center text-xs rounded">+</button>
-                </div>
-            </div>
-            <div class="text-right">
-                <span class="text-sm font-bold font-mono text-white block">$${(item.precio * item.quantity).toFixed(2)}</span>
-                <button onclick="window.removeFromCart(${item.id})" class="text-[10px] text-red-500 hover:text-red-400 font-mono uppercase mt-2 inline-block">
-                    Eliminar
-                </button>
-            </div>
+  container.innerHTML = cart.map(item => `
+    <div class="flex items-center gap-4 bg-zinc-900/60 p-3.5 rounded-xl border border-zinc-800">
+      <img src="${item.imagen}" alt="${escapeHTML(item.nombre)}" class="w-16 h-16 object-cover rounded-lg bg-black border border-zinc-700 flex-shrink-0">
+      <div class="flex-1 min-w-0">
+        <h4 class="text-sm font-bold text-white uppercase truncate">${escapeHTML(item.nombre)}</h4>
+        <span class="text-xs text-zinc-400 font-semibold">$${item.precio.toFixed(2)} c/u</span>
+        <div class="flex items-center gap-2 mt-2">
+          <button onclick="updateCartQuantity(${item.id}, -1)" class="w-6 h-6 bg-zinc-800 hover:bg-zinc-700 text-white rounded flex items-center justify-center font-bold text-xs">-</button>
+          <span class="text-xs font-bold text-white px-2">${item.quantity}</span>
+          <button onclick="updateCartQuantity(${item.id}, 1)" class="w-6 h-6 bg-zinc-800 hover:bg-zinc-700 text-white rounded flex items-center justify-center font-bold text-xs">+</button>
         </div>
-    `).join('');
+      </div>
+      <div class="text-right flex flex-col justify-between items-end h-16">
+        <button onclick="removeFromCart(${item.id})" class="text-zinc-500 hover:text-red-400 transition-colors" title="Eliminar">
+          ✕
+        </button>
+        <span class="text-sm font-black text-white">$${(item.precio * item.quantity).toFixed(2)}</span>
+      </div>
+    </div>
+  `).join('');
 }
 
-// 6. Apertura y Cierre Inmediato del Carrito (X, Overlay, Tecla Esc)
-function getDrawer() {
-    return document.getElementById('cart-drawer') || 
-           document.getElementById('cart-sidebar') || 
-           document.querySelector('aside[id*="cart"]');
+// ==========================================
+// 6. CONTROL DE ACCESO & CHECKOUT
+// ==========================================
+function handleProceedToCheckout() {
+  if (cart.length === 0) {
+    showToast('Tu carrito está vacío.', 'error');
+    return;
+  }
+
+  // VERIFICACIÓN ESTRICTA DE CUENTA
+  if (!currentUser) {
+    showToast('Debes iniciar sesión o registrarte para continuar al pago.', 'info');
+    toggleCartDrawer(false);
+    openAuthModal('login');
+    return;
+  }
+
+  toggleCartDrawer(false);
+  renderCheckoutView();
+  showView('checkout');
 }
 
-function getOverlay() {
-    return document.getElementById('cart-overlay') || 
-           document.getElementById('cart-backdrop') || 
-           document.querySelector('.cart-overlay');
-}
-
-window.openCart = function() {
-    const drawer = getDrawer();
-    const overlay = getOverlay();
-    if (drawer) {
-        drawer.style.setProperty('transform', 'translateX(0%)', 'important');
-        drawer.classList.remove('translate-x-full');
-        drawer.classList.add('translate-x-0');
-    }
-    if (overlay) {
-        overlay.style.setProperty('display', 'block', 'important');
-        overlay.classList.remove('hidden', 'opacity-0');
-    }
-};
-
-window.closeCart = function() {
-    const drawer = getDrawer();
-    const overlay = getOverlay();
-    if (drawer) {
-        drawer.style.setProperty('transform', 'translateX(100%)', 'important');
-        drawer.classList.add('translate-x-full');
-        drawer.classList.remove('translate-x-0');
-    }
-    if (overlay) {
-        overlay.style.setProperty('display', 'none', 'important');
-        overlay.classList.add('hidden', 'opacity-0');
-    }
-};
-
-window.toggleCart = function(force) {
-    if (force === true) window.openCart();
-    else if (force === false) window.closeCart();
-    else {
-        const drawer = getDrawer();
-        if (drawer && (drawer.classList.contains('translate-x-0') || drawer.style.transform === 'translateX(0%)')) {
-            window.closeCart();
-        } else {
-            window.openCart();
-        }
-    }
-};
-
-// 7. Flujo de Pago y Navegación SPA
-window.goToCheckout = function() {
-    if (cartState.length === 0) {
-        alert('Tu carrito está vacío. Agrega prendas antes de proceder.');
-        return;
-    }
-
-    // Bloqueo estricto: Obligatorio tener sesión iniciada
-    if (!currentUser) {
-        window.closeCart();
-        window.openAuthModal();
-        return;
-    }
-
-    window.closeCart();
-    window.showView('checkout');
-};
-
-window.showView = function(viewName) {
-    const views = {
-        'store': document.getElementById('view-store') || document.getElementById('view-catalog'),
-        'checkout': document.getElementById('view-checkout'),
-        'receipt': document.getElementById('view-receipt'),
-        'orders': document.getElementById('view-orders') || document.getElementById('view-mis-pedidos')
-    };
-
-    let target = viewName.toLowerCase().replace('view-', '');
-    if (target === 'catalog' || target === 'tienda') target = 'store';
-
-    Object.keys(views).forEach(k => {
-        if (views[k]) {
-            views[k].classList.add('hidden');
-            views[k].style.display = 'none';
-        }
-    });
-
-    if (views[target]) {
-        views[target].classList.remove('hidden');
-        views[target].style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    if (target === 'checkout') renderCheckoutView();
-    if (target === 'orders') renderOrdersView();
-};
-
-// 8. Render del Checkout (CONFIRMAR COMPRA)
 function renderCheckoutView() {
-    const subtotal = calculateSubtotal();
-    const checkoutView = document.getElementById('view-checkout');
-    if (!checkoutView) return;
+  const checkoutContainer = document.getElementById('view-checkout');
+  if (!checkoutContainer) return;
 
-    // Resumen de Artículos
-    const itemsContainer = document.getElementById('checkout-items') || 
-                           checkoutView.querySelector('.space-y-4') ||
-                           checkoutView.querySelector('.bg-neutral-900\\/50');
+  const subtotal = cart.reduce((sum, item) => sum + (item.precio * item.quantity), 0);
+  const total = subtotal;
 
-    if (itemsContainer) {
-        itemsContainer.innerHTML = cartState.map(i => `
-            <div class="flex items-center justify-between p-3 bg-neutral-900/80 border border-neutral-800 rounded mb-2">
-                <div class="flex items-center gap-3">
-                    <img src="${i.imagen}" alt="${escapeHTML(i.nombre)}" class="w-12 h-12 object-cover rounded bg-neutral-950">
-                    <div>
-                        <h4 class="text-xs font-bold text-white uppercase tracking-tight">${escapeHTML(i.nombre)}</h4>
-                        <span class="text-[11px] text-neutral-400 font-mono">${i.quantity} × $${Number(i.precio).toFixed(2)}</span>
-                    </div>
-                </div>
-                <span class="text-sm font-bold text-white font-mono">$${(i.precio * i.quantity).toFixed(2)}</span>
-            </div>
-        `).join('');
-    }
-
-    // Resumen Financiero
-    checkoutView.querySelectorAll('span').forEach(el => {
-        if (el.textContent.trim() === 'Subtotal' && el.nextElementSibling) {
-            el.nextElementSibling.textContent = `$${subtotal.toFixed(2)}`;
-        }
-        if (el.textContent.trim() === 'Total Final' && el.nextElementSibling) {
-            el.nextElementSibling.textContent = `$${subtotal.toFixed(2)}`;
-        }
-    });
-}
-
-// 9. Confirmar Compra y Factura
-window.confirmOrder = function() {
-    if (cartState.length === 0) return;
-
-    const subtotal = calculateSubtotal();
-    const orderNum = 'B-' + Math.floor(10 + Math.random() * 90);
-    const ordId = '#ORD-' + Math.floor(10 + Math.random() * 90);
-    const today = new Date();
-    const delivery = new Date();
-    delivery.setDate(today.getDate() + 4);
-
-    const newOrder = {
-        id: ordId,
-        orderNum: '#' + orderNum,
-        cliente: currentUser ? currentUser.username : 'Goth Skater',
-        metodo: 'CARD',
-        fecha: today.toLocaleDateString(),
-        fechaCompleta: today.toLocaleString(),
-        entrega: delivery.toLocaleDateString(),
-        items: [...cartState],
-        total: subtotal
-    };
-
-    let orders = JSON.parse(localStorage.getItem('bonez_orders')) || [
-        { id: "#ORD-10", fechaCompleta: "11/28/2026, 6:20:53 PM", total: 39.99 },
-        { id: "#ORD-9",  fechaCompleta: "11/17/2026, 5:28:38 PM", total: 69.99 }
-    ];
-    orders.unshift(newOrder);
-    localStorage.setItem('bonez_orders', JSON.stringify(orders));
-
-    // Renderizar Recibo
-    const receiptView = document.getElementById('view-receipt');
-    if (receiptView) {
-        receiptView.querySelectorAll('h3, span, div').forEach(el => {
-            if (el.textContent.includes('#B-')) el.textContent = newOrder.orderNum;
-            if (el.textContent.trim() === 'TOTAL PAGADO:' && el.nextElementSibling) {
-                el.nextElementSibling.textContent = `$${newOrder.total.toFixed(2)}`;
-            }
-        });
-    }
-
-    cartState = [];
-    saveCart();
-    updateCartUI();
-
-    window.showView('receipt');
-};
-
-// 10. Mis Pedidos
-function renderOrdersView() {
-    const container = document.getElementById('orders-list') || 
-                      document.getElementById('mis-pedidos-list') || 
-                      document.querySelector('#view-orders .space-y-3') ||
-                      document.querySelector('#view-orders .space-y-4');
-
-    if (!container) return;
-
-    let orders = JSON.parse(localStorage.getItem('bonez_orders')) || [
-        { id: "#ORD-10", fechaCompleta: "11/28/2026, 6:20:53 PM", total: 39.99 },
-        { id: "#ORD-9",  fechaCompleta: "11/17/2026, 5:28:38 PM", total: 69.99 },
-        { id: "#ORD-8",  fechaCompleta: "11/17/2026, 4:20:38 PM", total: 64.99 }
-    ];
-
-    container.innerHTML = orders.map(ord => `
-        <div class="flex items-center justify-between p-5 bg-neutral-900/60 border border-neutral-800 rounded-lg">
-            <div>
-                <span class="text-xs font-bold text-neutral-400 font-mono block">${ord.id || ord.orderNum}</span>
-                <span class="text-xs text-neutral-500 font-mono mt-0.5 block">${ord.fechaCompleta || ord.fecha}</span>
-            </div>
-            <div class="text-right">
-                <span class="text-base font-bold text-white font-mono block">$${Number(ord.total).toFixed(2)}</span>
-                <span class="text-[10px] text-green-400 font-bold font-mono tracking-wider uppercase">COMPLETADO ✓</span>
-            </div>
+  const itemsListEl = document.getElementById('checkout-items-list');
+  if (itemsListEl) {
+    itemsListEl.innerHTML = cart.map(item => `
+      <div class="flex justify-between items-center py-2 border-b border-zinc-800 text-sm">
+        <div class="flex items-center gap-3">
+          <img src="${item.imagen}" class="w-10 h-10 object-cover rounded bg-black">
+          <div>
+            <p class="font-bold text-white uppercase text-xs">${escapeHTML(item.nombre)}</p>
+            <p class="text-zinc-500 text-[11px]">Cant: ${item.quantity} × $${item.precio.toFixed(2)}</p>
+          </div>
         </div>
+        <span class="font-black text-white">$${(item.precio * item.quantity).toFixed(2)}</span>
+      </div>
     `).join('');
+  }
+
+  const subtotalEl = document.getElementById('checkout-subtotal');
+  const totalEl = document.getElementById('checkout-total');
+  if (subtotalEl) subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+  if (totalEl) totalEl.textContent = `$${total.toFixed(2)}`;
 }
 
-// 11. Modal de Detalle / Zoom
-window.openDetailModal = function(productId) {
-    const product = productsState.find(p => p.id === productId);
-    if (!product) return;
+function confirmOrder() {
+  if (!currentUser) {
+    showToast('Sesión no válida. Inicia sesión.', 'error');
+    openAuthModal('login');
+    return;
+  }
 
-    let modal = document.getElementById('bonez-product-modal');
-    if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'bonez-product-modal';
-        document.body.appendChild(modal);
-    }
+  if (cart.length === 0) {
+    showToast('No hay artículos en el carrito', 'error');
+    return;
+  }
 
-    modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);padding:1rem;';
-    modal.innerHTML = `
-        <div class="bg-neutral-950 border border-neutral-800 w-full max-w-3xl rounded-xl overflow-hidden relative text-white font-mono shadow-2xl flex flex-col md:flex-row">
-            <button onclick="document.getElementById('bonez-product-modal').remove()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl font-bold z-10">&times;</button>
-            <div class="md:w-1/2 bg-neutral-900 aspect-square">
-                <img src="${product.imagen}" alt="${escapeHTML(product.nombre)}" class="w-full h-full object-cover">
-            </div>
-            <div class="p-6 md:p-8 md:w-1/2 flex flex-col justify-between">
-                <div>
-                    <span class="text-[10px] tracking-widest bg-neutral-800 text-neutral-300 px-2.5 py-1 rounded uppercase border border-neutral-700">
-                        ${escapeHTML(product.categoria)}
-                    </span>
-                    <h2 class="text-xl font-extrabold uppercase tracking-tight text-white mt-3">${escapeHTML(product.nombre)}</h2>
-                    <p class="text-2xl font-bold text-white mt-2 font-mono">$${Number(product.precio).toFixed(2)}</p>
-                    <p class="text-xs text-neutral-400 mt-4 leading-relaxed">${escapeHTML(product.descripcion)}</p>
-                    <p class="text-xs text-green-400 mt-2 font-bold">${product.stock} PIEZAS DISPONIBLES</p>
-                </div>
-                <div class="mt-8 pt-6 border-t border-neutral-900">
-                    <button onclick="window.addToCart(${product.id}); document.getElementById('bonez-product-modal').remove();" class="w-full bg-white hover:bg-neutral-200 text-black font-bold uppercase py-3.5 text-xs tracking-wider rounded transition-colors">
-                        + Añadir al Carrito
-                    </button>
-                </div>
-            </div>
-        </div>
-    `;
-};
+  const subtotal = cart.reduce((sum, item) => sum + (item.precio * item.quantity), 0);
+  const orderNumber = 'BNZ-' + Math.floor(100000 + Math.random() * 900000);
+  
+  lastOrder = {
+    orderNumber,
+    date: new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    customer: currentUser.nombre || currentUser.email,
+    customerEmail: currentUser.email,
+    items: [...cart],
+    total: subtotal
+  };
 
-// 12. Autenticación (Botón INGRESAR / Badge Goth Skater)
-function renderUserUI() {
-    const ordersNav = Array.from(document.querySelectorAll('nav a, header a')).find(a => 
-        (a.textContent || '').trim().toLowerCase() === 'mis pedidos'
-    );
+  // Guardar en historial de pedidos
+  const existingOrders = JSON.parse(localStorage.getItem('bonez_orders') || '[]');
+  existingOrders.unshift(lastOrder);
+  localStorage.setItem('bonez_orders', JSON.stringify(existingOrders));
 
-    // Buscar contenedor o botón de auth en el Header
-    let authArea = document.getElementById('user-profile-badge') || 
-                   document.getElementById('login-btn') || 
-                   document.getElementById('auth-button') ||
-                   Array.from(document.querySelectorAll('header button, header a')).find(b => {
-                       const t = (b.textContent || '').trim().toUpperCase();
-                       return t === 'INGRESAR' || t.includes('CLIENTE') || t.includes('ADMIN');
-                   });
+  // Vaciar carrito
+  cart = [];
+  saveCart();
+  renderCartButtonBadge();
 
-    if (currentUser) {
-        if (ordersNav) {
-            ordersNav.classList.remove('hidden');
-            ordersNav.style.display = 'inline-block';
-        }
-        if (authArea) {
-            authArea.outerHTML = `
-                <div id="user-profile-badge" class="flex items-center gap-2 bg-neutral-900 border border-neutral-800 px-3 py-1.5 rounded cursor-pointer hover:border-neutral-700 transition-colors" onclick="window.logoutUser()" title="Clic para cerrar sesión">
-                    <span class="text-xs font-bold text-white uppercase font-mono">${escapeHTML(currentUser.username)}</span>
-                    <span class="text-[9px] bg-neutral-800 text-neutral-300 px-1.5 py-0.5 rounded uppercase font-mono font-bold">${currentUser.role.toUpperCase()}</span>
-                    <span class="w-1.5 h-3 bg-yellow-500 rounded-sm ml-0.5"></span>
-                </div>
-            `;
-        }
-    } else {
-        if (ordersNav) {
-            ordersNav.classList.add('hidden');
-            ordersNav.style.display = 'none';
-        }
-        if (authArea && authArea.id === 'user-profile-badge') {
-            authArea.outerHTML = `
-                <button id="login-btn" onclick="window.openAuthModal()" class="bg-white hover:bg-neutral-200 text-black font-mono font-bold text-xs uppercase px-4 py-2 rounded transition-colors">
-                    INGRESAR
-                </button>
-            `;
-        }
-    }
+  // Mostrar recibo oficial
+  renderReceiptView(lastOrder);
+  showView('receipt');
+  showToast('¡Compra confirmada con éxito!', 'success');
 }
 
-window.openAuthModal = function() {
-    let modal = document.getElementById('bonez-auth-modal');
-    if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'bonez-auth-modal';
-        document.body.appendChild(modal);
-    }
+function renderReceiptView(order) {
+  const receiptContainer = document.getElementById('view-receipt');
+  if (!receiptContainer) return;
 
-    modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);padding:1rem;';
-    modal.innerHTML = `
-        <div class="bg-neutral-900 border border-neutral-800 w-full max-w-md p-6 rounded-xl relative text-white font-sans shadow-2xl">
-            <button onclick="document.getElementById('bonez-auth-modal').remove()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl font-bold">&times;</button>
-            
-            <div class="flex border-b border-neutral-800 mb-6">
-                <button type="button" class="flex-1 py-2 text-center text-xs font-bold uppercase tracking-wider text-white border-b-2 border-white">INICIAR SESIÓN</button>
-                <button type="button" class="flex-1 py-2 text-center text-xs font-bold uppercase tracking-wider text-neutral-500">REGISTRARSE</button>
-            </div>
+  const orderIdEl = document.getElementById('receipt-order-id');
+  const orderDateEl = document.getElementById('receipt-date');
+  const customerEl = document.getElementById('receipt-customer');
+  const itemsContainer = document.getElementById('receipt-items');
+  const totalEl = document.getElementById('receipt-total');
 
-            <form onsubmit="window.handleLoginSubmit(event)" class="space-y-4">
-                <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">CORREO ELECTRÓNICO</label>
-                    <input type="email" id="auth-email-input" value="cliente@bonez.com" required class="w-full bg-neutral-950 border border-neutral-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-neutral-600">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">CONTRASEÑA</label>
-                    <input type="password" id="auth-pass-input" value="••••••••••" required class="w-full bg-neutral-950 border border-neutral-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-neutral-600">
-                </div>
-                <button type="submit" class="w-full bg-white hover:bg-neutral-200 text-black font-bold uppercase py-2.5 text-xs rounded tracking-wider transition-colors">
-                    ENTRAR
-                </button>
-            </form>
+  if (orderIdEl) orderIdEl.textContent = `#${order.orderNumber}`;
+  if (orderDateEl) orderDateEl.textContent = order.date;
+  if (customerEl) customerEl.textContent = `${order.customer} (${order.customerEmail})`;
+  if (totalEl) totalEl.textContent = `$${order.total.toFixed(2)} USD`;
 
-            <div class="mt-6 pt-4 border-t border-neutral-800 text-center">
-                <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-3">CUENTAS DE PRUEBA:</span>
-                <div class="flex gap-2">
-                    <button type="button" onclick="window.loginAs('Admin', 'ADMIN')" class="flex-1 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 rounded py-2 text-xs text-neutral-300 font-bold transition-colors">
-                        🔑 Admin
-                    </button>
-                    <button type="button" onclick="window.loginAs('Goth Skater', 'CLIENTE')" class="flex-1 bg-neutral-950 hover:bg-neutral-800 border-2 border-yellow-500 rounded py-2 text-xs text-white font-bold transition-colors">
-                        👤 Cliente
-                    </button>
-                </div>
-            </div>
+  if (itemsContainer) {
+    itemsContainer.innerHTML = order.items.map(i => `
+      <div class="flex justify-between py-2 border-b border-zinc-200 text-zinc-800 text-sm">
+        <span>${i.quantity}x ${escapeHTML(i.nombre)}</span>
+        <span class="font-bold">$${(i.precio * i.quantity).toFixed(2)}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ==========================================
+// 7. SISTEMA DE LOGIN Y SIGN-UP (AUTENTICACIÓN)
+// ==========================================
+function setupAuthModalDOM() {
+  let modal = document.getElementById('auth-modal');
+  if (modal) return;
+
+  // Inyección del modal dinámico con pestañas INICIAR SESIÓN / REGISTRARSE
+  modal = document.createElement('div');
+  modal.id = 'auth-modal';
+  modal.className = 'fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center hidden p-4';
+  modal.innerHTML = `
+    <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-2xl p-6 shadow-2xl relative text-white">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-xl font-bold">✕</button>
+      
+      <!-- Pestañas Auth -->
+      <div class="flex border-b border-zinc-800 mb-6 pb-2 gap-4">
+        <button id="tab-btn-login" onclick="switchAuthTab('login')" class="text-sm font-black uppercase tracking-wider pb-2 border-b-2 border-white text-white transition-colors">
+          Iniciar Sesión
+        </button>
+        <button id="tab-btn-register" onclick="switchAuthTab('register')" class="text-sm font-black uppercase tracking-wider pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white transition-colors">
+          Registrarse
+        </button>
+      </div>
+
+      <!-- FORMULARIO LOGIN -->
+      <form id="form-login" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label>
+          <input type="email" id="login-email" required placeholder="tu@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
         </div>
-    `;
-};
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm tracking-wider transition-colors mt-2">
+          Entrar
+        </button>
 
-window.handleLoginSubmit = function(e) {
-    e.preventDefault();
-    const email = (document.getElementById('auth-email-input').value || '').toLowerCase();
-    if (email.includes('admin')) {
-        window.loginAs('Admin', 'ADMIN');
-    } else {
-        window.loginAs('Goth Skater', 'CLIENTE');
+        <div class="pt-4 border-t border-zinc-800/80">
+          <p class="text-[11px] text-zinc-500 text-center mb-2 font-bold uppercase">Cuentas de Acceso Rápido:</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="quickFillLogin('admin@bonez.com', 'admin123')" class="px-2 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded text-zinc-300 border border-zinc-700">
+              🔑 Admin
+            </button>
+            <button type="button" onclick="quickFillLogin('cliente@bonez.com', 'cliente123')" class="px-2 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded text-zinc-300 border border-zinc-700">
+              👤 Cliente
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- FORMULARIO REGISTRO -->
+      <form id="form-register" onsubmit="handleRegisterSubmit(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label>
+          <input type="text" id="reg-name" required placeholder="Ej. Alex Bonez" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label>
+          <input type="email" id="reg-email" required placeholder="ejemplo@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label>
+          <input type="password" id="reg-password" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm tracking-wider transition-colors mt-2">
+          Crear Cuenta y Entrar
+        </button>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function openAuthModal(tab = 'login') {
+  setupAuthModalDOM();
+  const modal = document.getElementById('auth-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    switchAuthTab(tab);
+  }
+}
+
+function closeAuthModal() {
+  const modal = document.getElementById('auth-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function switchAuthTab(tab) {
+  const loginForm = document.getElementById('form-login');
+  const regForm = document.getElementById('form-register');
+  const tabLogin = document.getElementById('tab-btn-login');
+  const tabReg = document.getElementById('tab-btn-register');
+
+  if (!loginForm || !regForm) return;
+
+  if (tab === 'login') {
+    loginForm.classList.remove('hidden');
+    regForm.classList.add('hidden');
+    tabLogin.classList.add('border-white', 'text-white');
+    tabLogin.classList.remove('border-transparent', 'text-zinc-400');
+    tabReg.classList.remove('border-white', 'text-white');
+    tabReg.classList.add('border-transparent', 'text-zinc-400');
+  } else {
+    loginForm.classList.add('hidden');
+    regForm.classList.remove('hidden');
+    tabReg.classList.add('border-white', 'text-white');
+    tabReg.classList.remove('border-transparent', 'text-zinc-400');
+    tabLogin.classList.remove('border-white', 'text-white');
+    tabLogin.classList.add('border-transparent', 'text-zinc-400');
+  }
+}
+
+function quickFillLogin(email, password) {
+  const emailInput = document.getElementById('login-email');
+  const passInput = document.getElementById('login-password');
+  if (emailInput) emailInput.value = email;
+  if (passInput) passInput.value = password;
+}
+
+function handleLoginSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  // Buscar en usuarios creados localmente
+  const registeredUsers = JSON.parse(localStorage.getItem('bonez_registered_users') || '[]');
+  const matchedUser = registeredUsers.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+
+  if (matchedUser) {
+    loginUser({ nombre: matchedUser.nombre, email: matchedUser.email, role: 'CLIENTE' });
+    return;
+  }
+
+  // Cuentas de demostración predefinidas
+  if (email.toLowerCase() === 'admin@bonez.com') {
+    loginUser({ nombre: 'Admin BoneZ', email: 'admin@bonez.com', role: 'ADMIN' });
+    return;
+  }
+
+  if (email.toLowerCase() === 'cliente@bonez.com') {
+    loginUser({ nombre: 'Goth Skater', email: 'cliente@bonez.com', role: 'CLIENTE' });
+    return;
+  }
+
+  // Usuario genérico válido
+  if (email && password) {
+    const inferredName = email.split('@')[0];
+    loginUser({ nombre: inferredName, email: email, role: 'CLIENTE' });
+    return;
+  }
+
+  showToast('Credenciales incorrectas.', 'error');
+}
+
+function handleRegisterSubmit(e) {
+  e.preventDefault();
+  const nombre = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+
+  if (!nombre || !email || !password) {
+    showToast('Por favor completa todos los campos.', 'error');
+    return;
+  }
+
+  const registeredUsers = JSON.parse(localStorage.getItem('bonez_registered_users') || '[]');
+  const exists = registeredUsers.some(u => u.email.toLowerCase() === email.toLowerCase());
+
+  if (exists) {
+    showToast('Este correo ya está registrado. Inicia sesión.', 'error');
+    switchAuthTab('login');
+    return;
+  }
+
+  // Guardar nuevo usuario
+  const newUser = { nombre, email, password, role: 'CLIENTE', createdAt: new Date().toISOString() };
+  registeredUsers.push(newUser);
+  localStorage.setItem('bonez_registered_users', JSON.stringify(registeredUsers));
+
+  // Iniciar sesión inmediatamente
+  loginUser({ nombre: newUser.nombre, email: newUser.email, role: newUser.role });
+  showToast(`¡Cuenta creada con éxito! Bienvenido, ${newUser.nombre}`, 'success');
+}
+
+function loginUser(userData) {
+  currentUser = userData;
+  localStorage.setItem('bonez_user', JSON.stringify(currentUser));
+  initUserSession();
+  closeAuthModal();
+  showToast(`Sesión iniciada como ${currentUser.nombre}`, 'success');
+}
+
+function logoutUser() {
+  currentUser = null;
+  localStorage.removeItem('bonez_user');
+  initUserSession();
+  showView('catalog');
+  showToast('Sesión cerrada correctamente', 'info');
+}
+
+function initUserSession() {
+  const authContainer = document.getElementById('auth-header-container') || document.getElementById('login-btn')?.parentElement;
+  const loginBtn = document.getElementById('login-btn');
+  const myOrdersNav = document.getElementById('nav-my-orders');
+
+  if (currentUser) {
+    if (myOrdersNav) myOrdersNav.classList.remove('hidden');
+
+    if (authContainer) {
+      authContainer.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-white tracking-wide">${escapeHTML(currentUser.nombre)} <span class="text-zinc-400 font-normal">[${currentUser.role}]</span></span>
+          <span class="text-zinc-600">|</span>
+          <button onclick="logoutUser()" class="text-xs font-bold text-red-400 hover:text-red-300 transition-colors">Salir</button>
+        </div>
+      `;
     }
-};
+  } else {
+    if (myOrdersNav) myOrdersNav.classList.add('hidden');
 
-window.loginAs = function(username, role) {
-    currentUser = { username: username, role: role };
-    localStorage.setItem('bonez_user', JSON.stringify(currentUser));
-    renderUserUI();
-    const modal = document.getElementById('bonez-auth-modal');
-    if (modal) modal.remove();
-};
+    if (authContainer) {
+      authContainer.innerHTML = `
+        <button id="login-btn" onclick="openAuthModal('login')" class="text-xs font-bold text-white bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg border border-zinc-700 transition-colors uppercase tracking-wider">
+          Ingresar
+        </button>
+      `;
+    }
+  }
+}
 
-window.logoutUser = function() {
-    currentUser = null;
-    localStorage.removeItem('bonez_user');
-    window.location.reload();
-};
+// ==========================================
+// 8. CONTROL DE VISTAS (NATIVE VIEWS)
+// ==========================================
+function showView(viewName) {
+  const catalogView = document.getElementById('view-catalog') || document.querySelector('main');
+  const checkoutView = document.getElementById('view-checkout');
+  const receiptView = document.getElementById('view-receipt');
+  const ordersView = document.getElementById('view-orders');
 
-// 13. Event Listeners (Cierre X, Filtros, Selects)
+  [catalogView, checkoutView, receiptView, ordersView].forEach(v => {
+    if (v) v.classList.add('hidden');
+  });
+
+  if (viewName === 'catalog' && catalogView) catalogView.classList.remove('hidden');
+  if (viewName === 'checkout' && checkoutView) checkoutView.classList.remove('hidden');
+  if (viewName === 'receipt' && receiptView) receiptView.classList.remove('hidden');
+  if (viewName === 'orders' && ordersView) {
+    ordersView.classList.remove('hidden');
+    renderOrdersList();
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.showView = showView;
+
+function renderOrdersList() {
+  const container = document.getElementById('orders-list-container');
+  if (!container) return;
+
+  const orders = JSON.parse(localStorage.getItem('bonez_orders') || '[]');
+  const userOrders = currentUser 
+    ? orders.filter(o => o.customerEmail === currentUser.email || o.customer === currentUser.nombre) 
+    : [];
+
+  if (userOrders.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-16 text-zinc-500">
+        <p class="text-base font-bold text-zinc-400">No tienes pedidos registrados aún.</p>
+        <button onclick="showView('catalog')" class="mt-4 px-4 py-2 bg-white text-black font-bold text-xs rounded-lg uppercase">Ir al Catálogo</button>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = userOrders.map(o => `
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 mb-4">
+      <div class="flex justify-between items-start border-b border-zinc-800 pb-3 mb-3">
+        <div>
+          <span class="text-xs font-black text-white">PEDIDO #${o.orderNumber}</span>
+          <p class="text-[11px] text-zinc-500">${o.date}</p>
+        </div>
+        <span class="text-sm font-black text-white">$${o.total.toFixed(2)} USD</span>
+      </div>
+      <div class="space-y-1">
+        ${o.items.map(i => `
+          <div class="text-xs text-zinc-400 flex justify-between">
+            <span>${i.quantity}x ${escapeHTML(i.nombre)}</span>
+            <span>$${(i.precio * i.quantity).toFixed(2)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==========================================
+// 9. FILTROS Y BÚSQUEDA
+// ==========================================
+function filterProducts() {
+  const searchInput = document.getElementById('search-input');
+  const catFilter = document.getElementById('category-filter');
+  const sortFilter = document.getElementById('sort-filter');
+
+  const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+  const category = catFilter ? catFilter.value : 'all';
+  const sort = sortFilter ? sortFilter.value : 'default';
+
+  let filtered = products.filter(p => {
+    const matchesSearch = p.nombre.toLowerCase().includes(query) || p.categoria.toLowerCase().includes(query);
+    const matchesCat = category === 'all' || p.categoria.toLowerCase() === category.toLowerCase();
+    return matchesSearch && matchesCat;
+  });
+
+  if (sort === 'price-asc') filtered.sort((a, b) => a.precio - b.precio);
+  if (sort === 'price-desc') filtered.sort((a, b) => b.precio - a.precio);
+  if (sort === 'name-asc') filtered.sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+  renderCatalog(filtered);
+}
+
+// ==========================================
+// 10. MODAL DE DETALLE DE PRODUCTO
+// ==========================================
+function openProductModal(productId) {
+  const p = products.find(prod => prod.id === productId);
+  if (!p) return;
+
+  let modal = document.getElementById('product-detail-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'product-detail-modal';
+    modal.className = 'fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4';
+    document.body.appendChild(modal);
+  }
+
+  modal.classList.remove('hidden');
+  modal.innerHTML = `
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl relative flex flex-col md:flex-row text-white">
+      <button onclick="document.getElementById('product-detail-modal').classList.add('hidden')" class="absolute top-3 right-3 z-10 w-8 h-8 bg-black/60 rounded-full flex items-center justify-center text-white hover:bg-black transition-colors">✕</button>
+      <div class="md:w-1/2 bg-black aspect-square md:aspect-auto">
+        <img src="${p.imagen}" class="w-full h-full object-cover">
+      </div>
+      <div class="p-6 md:w-1/2 flex flex-col justify-between">
+        <div>
+          <span class="text-xs uppercase font-bold text-zinc-400 tracking-wider">${escapeHTML(p.categoria)}</span>
+          <h2 class="text-xl font-black uppercase mt-1 mb-2">${escapeHTML(p.nombre)}</h2>
+          <p class="text-zinc-400 text-xs leading-relaxed mb-4">${escapeHTML(p.descripcion)}</p>
+          <div class="inline-block bg-zinc-800 px-2.5 py-1 rounded text-[11px] font-bold text-zinc-300">
+            Stock disponible: ${p.stock} pzas
+          </div>
+        </div>
+        <div class="mt-6 pt-4 border-t border-zinc-800 flex items-center justify-between">
+          <span class="text-2xl font-black">$${p.precio.toFixed(2)}</span>
+          <button onclick="addToCart(${p.id}); document.getElementById('product-detail-modal').classList.add('hidden');" class="px-5 py-2.5 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-xs tracking-wider">
+            Agregar al Carrito
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 11. EVENT LISTENERS Y NOTIFICACIONES TOAST
+// ==========================================
 function setupEventListeners() {
-    document.addEventListener('click', (e) => {
-        const drawer = getDrawer();
+  // Disparadores de Carrito
+  document.querySelectorAll('#cart-btn, [data-cart-button]').forEach(btn => {
+    btn.onclick = () => toggleCartDrawer(true);
+  });
 
-        // 1. Cierre del Carrito con botón 'X' o fondo oscuro
-        const isClose = e.target.closest('#close-cart, #close-cart-btn, #cart-close, .close-cart, [data-close-cart], #cart-overlay, #cart-backdrop');
-        if (isClose) {
-            e.preventDefault();
-            window.closeCart();
-            return;
-        }
+  const closeCartBtn = document.getElementById('close-cart') || document.getElementById('close-cart-btn');
+  if (closeCartBtn) closeCartBtn.onclick = () => toggleCartDrawer(false);
 
-        // Clic en cualquier botón dentro del drawer que tenga una X o SVG
-        if (drawer && drawer.contains(e.target)) {
-            const btn = e.target.closest('button');
-            if (btn) {
-                const txt = (btn.innerText || '').trim();
-                if (txt === '×' || txt === '✕' || txt.toLowerCase() === 'x' || (!txt && btn.querySelector('svg'))) {
-                    if (!btn.textContent.includes('+') && !btn.textContent.includes('-') && !btn.textContent.includes('Eliminar')) {
-                        e.preventDefault();
-                        window.closeCart();
-                        return;
-                    }
-                }
-            }
-        }
+  const cartBackdrop = document.getElementById('cart-backdrop');
+  if (cartBackdrop) cartBackdrop.onclick = () => toggleCartDrawer(false);
 
-        // 2. Abrir Carrito
-        if (e.target.closest('#cart-btn, #cart-toggle-btn, .open-cart-btn, [onclick*="toggleCart"]')) {
-            e.preventDefault();
-            window.toggleCart();
-            return;
-        }
+  // Botón de Checkout dentro del carrito
+  const checkoutProceedBtn = document.getElementById('proceed-checkout-btn') || document.getElementById('checkout-btn');
+  if (checkoutProceedBtn) {
+    checkoutProceedBtn.onclick = handleProceedToCheckout;
+  }
 
-        // 3. Botón INGRESAR
-        const btnLogin = e.target.closest('button, a');
-        if (btnLogin && (btnLogin.textContent || '').trim().toUpperCase() === 'INGRESAR') {
-            e.preventDefault();
-            window.openAuthModal();
-            return;
-        }
+  // Botón de confirmar compra en Checkout
+  const confirmOrderBtn = document.getElementById('btn-confirm-order');
+  if (confirmOrderBtn) confirmOrderBtn.onclick = confirmOrder;
 
-        // 4. Botón Pagar en el Carrito
-        if (e.target.closest('#checkout-btn, #cart-checkout-btn, [onclick*="goToCheckout"]')) {
-            e.preventDefault();
-            window.goToCheckout();
-            return;
-        }
+  // Filtros
+  const searchInput = document.getElementById('search-input');
+  const catFilter = document.getElementById('category-filter');
+  const sortFilter = document.getElementById('sort-filter');
 
-        // 5. Botón Confirmar Compra
-        if (e.target.closest('#btn-confirm-order, [onclick*="confirmOrder"]') || (e.target.tagName === 'BUTTON' && (e.target.innerText || '').includes('CONFIRMAR COMPRA'))) {
-            e.preventDefault();
-            window.confirmOrder();
-            return;
-        }
+  if (searchInput) searchInput.oninput = filterProducts;
+  if (catFilter) catFilter.onchange = filterProducts;
+  if (sortFilter) sortFilter.onchange = filterProducts;
 
-        // 6. Enlaces de Navegación del Header
-        const link = e.target.closest('a, button');
-        if (link) {
-            const txt = (link.textContent || '').trim().toLowerCase();
-            if (txt === 'tienda' || txt === 'volver a la tienda' || txt.includes('volver a la tienda')) {
-                e.preventDefault();
-                window.showView('store');
-                return;
-            }
-            if (txt === 'mis pedidos') {
-                e.preventDefault();
-                window.showView('orders');
-                return;
-            }
-            if (txt.includes('imprimir recibo')) {
-                e.preventDefault();
-                window.print();
-                return;
-            }
-        }
-    });
-
-    // Barra de Búsqueda
-    const searchInput = document.querySelector('input[placeholder*="Buscar"]');
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            currentSearch = e.target.value.trim();
-            applyFiltersAndRender();
-        });
+  // Tecla Escape para cerrar modales
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      toggleCartDrawer(false);
+      closeAuthModal();
+      const prodModal = document.getElementById('product-detail-modal');
+      if (prodModal) prodModal.classList.add('hidden');
     }
-
-    // Selectores de Categoría y Ordenar
-    document.querySelectorAll('select').forEach(select => {
-        select.addEventListener('change', (e) => {
-            const val = e.target.value.toLowerCase();
-            if (val.includes('destacados') || val.includes('menor') || val.includes('mayor') || val.includes('precio')) {
-                if (val.includes('menor')) currentSort = 'asc';
-                else if (val.includes('mayor')) currentSort = 'desc';
-                else currentSort = 'default';
-                applyFiltersAndRender();
-            } else {
-                currentCategory = (val === 'todas las categorías' || val === 'todas') ? 'all' : val;
-                applyFiltersAndRender();
-            }
-        });
-    });
-
-    // Tecla Esc para cerrar modales y carrito
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            window.closeCart();
-            const pMod = document.getElementById('bonez-product-modal');
-            if (pMod) pMod.remove();
-            const aMod = document.getElementById('bonez-auth-modal');
-            if (aMod) aMod.remove();
-        }
-    });
+  });
 }
 
-// 14. Helper Anti-XSS
+function showToast(message, type = 'info') {
+  let toast = document.getElementById('bonez-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'bonez-toast';
+    toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl font-bold text-xs tracking-wider uppercase shadow-2xl transition-all duration-300 transform translate-y-10 opacity-0 pointer-events-none flex items-center gap-2';
+    document.body.appendChild(toast);
+  }
+
+  if (type === 'success') toast.className = toast.className.replace(/bg-\w+-[\d]+/g, '') + ' bg-white text-black';
+  else if (type === 'error') toast.className = toast.className.replace(/bg-\w+-[\d]+/g, '') + ' bg-red-600 text-white';
+  else toast.className = toast.className.replace(/bg-\w+-[\d]+/g, '') + ' bg-zinc-800 text-white border border-zinc-700';
+
+  toast.textContent = message;
+  toast.classList.remove('translate-y-10', 'opacity-0', 'pointer-events-none');
+
+  setTimeout(() => {
+    toast.classList.add('translate-y-10', 'opacity-0', 'pointer-events-none');
+  }, 3000);
+}
+
 function escapeHTML(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
