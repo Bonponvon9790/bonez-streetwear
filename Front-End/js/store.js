@@ -162,7 +162,7 @@ function renderCatalog() {
                      class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 group-hover:grayscale-0 transition duration-500 ease-out"
                      loading="lazy">
                 <div class="absolute top-2 left-2 bg-black/80 px-2 py-0.5 text-[10px] font-mono tracking-widest text-zinc-400 border border-zinc-800 uppercase">
-                    ${escapeHTML(item.categoria)}
+                    ${escapeHTML(item.categoria || item.category || 'Streetwear')}
                 </div>
                 ${item.stock <= 5 ? `
                     <div class="absolute top-2 right-2 bg-red-950/80 text-red-400 px-2 py-0.5 text-[10px] font-mono border border-red-800">
