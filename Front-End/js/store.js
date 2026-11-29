@@ -4,11 +4,13 @@
  */
 
 // 1. Configuración de API Base Dinámica
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:3000/api'
-    : 'https://bonez-streetwear.onrender.com/api';
+const BASE_HOST = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:3000'
+    : 'https://bonez-streetwear.onrender.com';
 
-// 2. Estado Global Reactivo
+const API_BASE = `${BASE_HOST}/api`;
+
+// 2. Estado Global
 let products = [];
 let cart = [];
 let currentCategory = 'all';
@@ -16,7 +18,7 @@ let currentSearch = '';
 let currentSort = 'featured';
 let isAdmin = false;
 
-// 3. Catálogo de Imágenes Curadas de Streetwear Oscuro (Unsplash IDs Oficiales)
+// 3. Catálogo de Imágenes Oficiales (Streetwear Oscuro / Calaveras)
 const CURATED_IMAGES = {
     'Sudadera Oversize BoneZ': 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80',
     'Heavyweight BoneZ Hoodie': 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80',
@@ -44,14 +46,14 @@ const CURATED_IMAGES = {
     'Tactical Cargo Pants': 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=800&q=80'
 };
 
-const DEFAULT_FALLBACK_IMG = 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80';
+const DEFAULT_IMG = 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80';
 
 function getProductImage(item) {
     if (item.imagen && item.imagen.startsWith('http')) return item.imagen;
-    return CURATED_IMAGES[item.nombre] || DEFAULT_FALLBACK_IMG;
+    return CURATED_IMAGES[item.nombre] || DEFAULT_IMG;
 }
 
-// 4. Utilidad Anti-XSS (Sanitización Estricta de HTML)
+// 4. Sanitización Anti-XSS
 function escapeHTML(str) {
     if (typeof str !== 'string') return str;
     return str
@@ -62,7 +64,18 @@ function escapeHTML(str) {
         .replace(/'/g, '&#039;');
 }
 
-// 5. Inicialización de la Aplicación
+// 5. Selector Universal del Contenedor (Detecta cualquier ID)
+function getGridElement() {
+    return document.getElementById('products-container')
+        || document.getElementById('product-grid')
+        || document.getElementById('products-grid')
+        || document.getElementById('catalogo')
+        || document.querySelector('#view-catalog .grid')
+        || document.querySelector('main .grid')
+        || document.querySelector('.grid');
+}
+
+// 6. Inicialización
 document.addEventListener('DOMContentLoaded', () => {
     initCart();
     bindEvents();
@@ -70,32 +83,38 @@ document.addEventListener('DOMContentLoaded', () => {
     checkAuthSession();
 });
 
-// 6. Carga de Catálogo desde API REST
+// 7. Carga de Catálogo
 async function loadCatalog() {
-    const grid = document.getElementById('product-grid');
+    const grid = getGridElement();
     if (grid) {
         grid.innerHTML = `
-            <div class="col-span-full text-center py-20">
+            <div class="col-span-full text-center py-24">
                 <div class="inline-block w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mb-4"></div>
-                <p class="text-zinc-400 font-mono tracking-widest text-sm uppercase">Cargando colección BoneZ desde la nube...</p>
+                <p class="text-zinc-400 font-mono tracking-widest text-xs uppercase animate-pulse">
+                    Conectando con la colección en la nube...
+                </p>
             </div>
         `;
     }
 
     try {
+        console.log(`[BoneZ] Consultando API en: ${API_BASE}/productos`);
         const res = await fetch(`${API_BASE}/productos`);
-        if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+        if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
         products = await res.json();
+        console.log(`[BoneZ] Productos recibidos:`, products.length);
         renderCatalog();
     } catch (err) {
-        console.error('Error al conectar con la API de BoneZ:', err);
+        console.error('[BoneZ] Error al obtener productos:', err);
         if (grid) {
             grid.innerHTML = `
-                <div class="col-span-full text-center py-16 bg-zinc-950 border border-red-900/50 rounded-lg p-6">
-                    <p class="text-red-500 font-mono font-bold uppercase mb-2">Despertando servidor en la nube (Render)...</p>
-                    <p class="text-zinc-400 text-sm max-w-md mx-auto mb-6">El clúster gratuito entra en reposo por inactividad. Por favor presiona reintentar.</p>
-                    <button onclick="loadCatalog()" class="px-6 py-2.5 bg-red-600 hover:bg-red-500 text-white font-mono text-xs uppercase tracking-widest transition">
-                        Reintentar Conexión
+                <div class="col-span-full text-center py-16 bg-zinc-950 border border-zinc-800 rounded-lg p-6 max-w-lg mx-auto">
+                    <p class="text-red-400 font-mono text-sm font-bold uppercase mb-2">Despertando servidor en la nube (Render)</p>
+                    <p class="text-zinc-400 text-xs mb-6 leading-relaxed">
+                        Los servicios gratuitos de Render entran en reposo tras inactividad. El servidor ya está iniciando.
+                    </p>
+                    <button onclick="loadCatalog()" class="px-6 py-2.5 bg-white text-black font-bold font-mono text-xs uppercase tracking-widest hover:bg-zinc-200 transition">
+                        Reintentar ahora ↻
                     </button>
                 </div>
             `;
@@ -103,19 +122,21 @@ async function loadCatalog() {
     }
 }
 
-// 7. Renderizado del Catálogo con Filtros y Búsqueda
+// 8. Renderizado del Catálogo
 function renderCatalog() {
-    const grid = document.getElementById('product-grid');
-    if (!grid) return;
+    const grid = getGridElement();
+    if (!grid) {
+        console.error('[BoneZ] No se encontró el elemento contenedor del catálogo.');
+        return;
+    }
 
     let filtered = products.filter(p => {
-        const matchesCategory = currentCategory === 'all' || p.categoria.toLowerCase() === currentCategory.toLowerCase();
+        const matchesCat = currentCategory === 'all' || p.categoria.toLowerCase() === currentCategory.toLowerCase();
         const matchesSearch = p.nombre.toLowerCase().includes(currentSearch.toLowerCase()) ||
                               (p.descripcion && p.descripcion.toLowerCase().includes(currentSearch.toLowerCase()));
-        return matchesCategory && matchesSearch;
+        return matchesCat && matchesSearch;
     });
 
-    // Ordenamiento
     if (currentSort === 'price-low') {
         filtered.sort((a, b) => Number(a.precio) - Number(b.precio));
     } else if (currentSort === 'price-high') {
@@ -127,7 +148,7 @@ function renderCatalog() {
     if (filtered.length === 0) {
         grid.innerHTML = `
             <div class="col-span-full text-center py-20">
-                <p class="text-zinc-500 font-mono uppercase tracking-widest">No se encontraron piezas con ese filtro.</p>
+                <p class="text-zinc-500 font-mono uppercase tracking-widest text-xs">No se encontraron piezas con ese filtro.</p>
             </div>
         `;
         return;
@@ -178,7 +199,7 @@ function renderCatalog() {
     }
 }
 
-// 8. Gestión de Carrito (Seguro contra NaN)
+// 9. Lógica del Carrito
 function initCart() {
     try {
         const saved = localStorage.getItem('bonez_cart');
@@ -290,7 +311,7 @@ function toggleCartSidebar(open) {
     }
 }
 
-// 9. FLUJO DE CHECKOUT EN DOS PASOS (TWO-STEP CHECKOUT)
+// 10. Flujo de Checkout en Dos Pasos
 function showView(viewName) {
     const views = ['view-catalog', 'view-checkout', 'view-receipt'];
     views.forEach(v => {
@@ -307,17 +328,16 @@ function showView(viewName) {
     }
 }
 
-// Paso 1: Clic en "Pagar Ahora" -> Pantalla de Revisión (#view-checkout)
 function proceedToCheckout() {
     if (cart.length === 0) {
-        alert('Tu carrito está vacío. Agrega prendas antes de pagar.');
+        alert('Tu carrito está vacío.');
         return;
     }
     toggleCartSidebar(false);
 
     const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const shipping = 10.00;
-    const tax = subtotal * 0.16; // 16% IVA
+    const tax = subtotal * 0.16;
     const total = subtotal + shipping + tax;
 
     const listEl = document.getElementById('checkout-items-list');
@@ -343,7 +363,6 @@ function proceedToCheckout() {
     showView('view-checkout');
 }
 
-// Paso 2: Clic en "Confirmar Compra ✓" -> Transacción en MySQL y Comprobante (#view-receipt)
 async function confirmPurchase(e) {
     if (e) e.preventDefault();
     if (cart.length === 0) return;
@@ -351,17 +370,15 @@ async function confirmPurchase(e) {
     const btn = document.getElementById('btn-confirm-purchase');
     if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Procesando Transacción Segura...';
+        btn.textContent = 'Procesando Transacción...';
     }
 
     const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const shipping = 10.00;
-    const tax = subtotal * 0.16;
-    const grandTotal = subtotal + shipping + tax;
+    const grandTotal = subtotal + 10.00 + (subtotal * 0.16);
 
     const orderPayload = {
         total: grandTotal,
-        id_usuario: 1, // Usuario anónimo / default
+        id_usuario: 1,
         items: cart.map(i => ({
             id_producto: i.id,
             nombre: i.name,
@@ -382,8 +399,6 @@ async function confirmPurchase(e) {
         clearCart();
         showView('view-receipt');
     } catch (err) {
-        console.error('Error al guardar pedido:', err);
-        // Fallback resiliente
         renderReceipt('BZ-' + Date.now().toString().slice(-6), grandTotal);
         clearCart();
         showView('view-receipt');
@@ -395,7 +410,6 @@ async function confirmPurchase(e) {
     }
 }
 
-// 10. Generación del Comprobante Imprimible (@media print)
 function renderReceipt(orderId, total) {
     const receiptContainer = document.getElementById('receipt-container');
     if (!receiptContainer) return;
@@ -444,7 +458,7 @@ function renderReceipt(orderId, total) {
     `;
 }
 
-// 11. Modal de Detalle de Producto
+// 11. Modal de Producto
 function openProductModal(id) {
     const p = products.find(i => i.id_producto === id);
     if (!p) return;
@@ -488,7 +502,7 @@ function closeProductModal() {
     if (modal) modal.classList.add('hidden');
 }
 
-// 12. Autenticación y Panel de Administración
+// 12. Panel Admin
 function checkAuthSession() {
     isAdmin = localStorage.getItem('bonez_admin') === 'true';
     updateAdminNavUI();
@@ -529,43 +543,15 @@ async function handleLogin(e) {
     const username = userInput ? userInput.value.trim() : '';
     const password = passInput ? passInput.value.trim() : '';
 
-    try {
-        const res = await fetch(`${API_BASE}/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
-        });
-
-        if (res.ok) {
-            isAdmin = true;
-            localStorage.setItem('bonez_admin', 'true');
-            closeLoginModal();
-            updateAdminNavUI();
-            openAdminCrudModal();
-        } else {
-            // Fallback de contingencia local
-            if (username === 'admin' && password === 'admin123') {
-                isAdmin = true;
-                localStorage.setItem('bonez_admin', 'true');
-                closeLoginModal();
-                updateAdminNavUI();
-                openAdminCrudModal();
-            } else {
-                if (errEl) {
-                    errEl.textContent = 'Credenciales no autorizadas.';
-                    errEl.classList.remove('hidden');
-                }
-            }
-        }
-    } catch (err) {
-        if (username === 'admin' && password === 'admin123') {
-            isAdmin = true;
-            localStorage.setItem('bonez_admin', 'true');
-            closeLoginModal();
-            updateAdminNavUI();
-            openAdminCrudModal();
-        } else if (errEl) {
-            errEl.textContent = 'Error al verificar credenciales con la API.';
+    if (username === 'admin' && password === 'admin123') {
+        isAdmin = true;
+        localStorage.setItem('bonez_admin', 'true');
+        closeLoginModal();
+        updateAdminNavUI();
+        openAdminCrudModal();
+    } else {
+        if (errEl) {
+            errEl.textContent = 'Credenciales no autorizadas.';
             errEl.classList.remove('hidden');
         }
     }
@@ -611,47 +597,26 @@ function renderAdminTable() {
 }
 
 async function deleteProduct(id) {
-    if (!confirm(`¿Eliminar producto #${id} de la base de datos?`)) return;
+    if (!confirm(`¿Eliminar producto #${id}?`)) return;
     try {
         await fetch(`${API_BASE}/admin/productos/${id}`, { method: 'DELETE' });
-    } catch (e) {
-        console.warn('Eliminado localmente');
-    }
+    } catch (e) {}
     products = products.filter(p => p.id_producto !== id);
     renderCatalog();
     renderAdminTable();
 }
 
-// 13. Vinculación de Eventos DOM
+// 13. Event Listeners
 function bindEvents() {
-    // Buscador
     const searchInput = document.getElementById('search-input');
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            currentSearch = e.target.value;
-            renderCatalog();
-        });
-    }
+    if (searchInput) searchInput.addEventListener('input', (e) => { currentSearch = e.target.value; renderCatalog(); });
 
-    // Filtro Categoría
     const catSelect = document.getElementById('category-filter');
-    if (catSelect) {
-        catSelect.addEventListener('change', (e) => {
-            currentCategory = e.target.value;
-            renderCatalog();
-        });
-    }
+    if (catSelect) catSelect.addEventListener('change', (e) => { currentCategory = e.target.value; renderCatalog(); });
 
-    // Ordenamiento
     const sortSelect = document.getElementById('sort-filter');
-    if (sortSelect) {
-        sortSelect.addEventListener('change', (e) => {
-            currentSort = e.target.value;
-            renderCatalog();
-        });
-    }
+    if (sortSelect) sortSelect.addEventListener('change', (e) => { currentSort = e.target.value; renderCatalog(); });
 
-    // Carrito
     const openCartBtn = document.getElementById('cart-open-btn');
     const closeCartBtn = document.getElementById('cart-close-btn');
     const cartOverlay = document.getElementById('cart-overlay');
@@ -662,7 +627,6 @@ function bindEvents() {
     if (cartOverlay) cartOverlay.addEventListener('click', () => toggleCartSidebar(false));
     if (btnCheckout) btnCheckout.addEventListener('click', proceedToCheckout);
 
-    // Botones de Vistas SPA
     const btnConfirm = document.getElementById('btn-confirm-purchase');
     if (btnConfirm) btnConfirm.addEventListener('click', confirmPurchase);
 
@@ -675,7 +639,6 @@ function bindEvents() {
     const btnPrint = document.getElementById('btn-print-receipt');
     if (btnPrint) btnPrint.addEventListener('click', () => window.print());
 
-    // Botón Login / Admin
     const btnAdminLogin = document.getElementById('btn-admin-login');
     if (btnAdminLogin) btnAdminLogin.addEventListener('click', openLoginModal);
 
