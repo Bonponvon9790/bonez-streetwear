@@ -12,6 +12,11 @@ const $$ = (s, ctx = document) => [...ctx.querySelectorAll(s)];
 const storage = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
 const escapeHTML = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' })[m]);
 
+const DEFAULT_ACCOUNTS = [
+  { nombre: "Admin BoneZ", email: "admin@bonez.com", password: "admin123", role: "ADMIN" },
+  { nombre: "Goth Skater", email: "cliente@bonez.com", password: "cliente123", role: "CLIENTE" }
+];
+
 const DEFAULT_PRODUCTS = [
   { id: 1, nombre: "JEANS SLIM FIT", categoria: "Pantalones", precio: 39.99, stock: 22, descripcion: "Jeans slim fit en denim negro lavado con costuras reforzadas.", imagen: "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=600&q=80" },
   { id: 2, nombre: "BONEZ SKULL HEAVYWEIGHT HOODIE", categoria: "Sudaderas", precio: 64.99, stock: 17, descripcion: "Sudadera de algodón pesado de 450 GSM con serigrafía de calavera.", imagen: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=600&q=80" },
@@ -35,12 +40,16 @@ let currentUser = storage('bonez_user') || null;
 // 2. INICIALIZACIÓN Y PRODUCTOS
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
+  if (!storage('bonez_registered_users')) {
+    storage('bonez_registered_users', DEFAULT_ACCOUNTS);
+  }
   setupAuthModal();
   initUserSession();
-  fetchProducts();
+  renderCatalog(products); // Carga local inmediata (0ms)
+  fetchProducts();         // Sincronización API de fondo
   setupEvents();
   renderCartBadge();
-  showView('catalog'); // Asegura que el catálogo esté siempre visible al cargar
+  showView('catalog');     // Asegura que el catálogo esté siempre visible al cargar
 });
 
 async function fetchProducts() {
@@ -50,22 +59,24 @@ async function fetchProducts() {
       const data = await res.json();
       if (Array.isArray(data) && data.length) {
         products = data.map((p, i) => ({
-          id: p.id ?? (i + 1),
-          nombre: p.nombre || p.name,
+          id: p.id_producto || p.id || (i + 1),
+          nombre: p.nombre_producto || p.nombre || p.name,
           categoria: p.categoria || p.category || 'Streetwear',
-          precio: parseFloat(p.precio || p.price || 0),
+          precio: parseFloat(p.precio_unitario || p.precio || p.price || 0),
           stock: parseInt(p.stock ?? 10),
           descripcion: p.descripcion || p.description || 'Prenda exclusiva BoneZ.',
-          imagen: p.imagen || p.image || DEFAULT_PRODUCTS[i % DEFAULT_PRODUCTS.length].imagen
+          imagen: p.imagen_url || p.imagen || p.image || DEFAULT_PRODUCTS[i % DEFAULT_PRODUCTS.length].imagen
         }));
+        renderCatalog(products);
       }
     }
-  } catch { console.warn('Conectando catálogo local...'); }
-  renderCatalog(products);
+  } catch {
+    console.warn('Conectando catálogo local...');
+  }
 }
 
 function renderCatalog(items) {
-  const container = $('#products-container') || $('.grid');
+  const container = $('#products-container') || $('#products-grid') || $('.grid');
   if (!container) return;
   if (!items.length) {
     container.innerHTML = `<p class="col-span-full text-center py-16 text-zinc-500 text-lg">No hay productos coincidentes.</p>`;
@@ -195,17 +206,15 @@ function renderCartDrawer() {
 }
 
 // ==========================================
-// 4. CONTROL DE VISTAS (NUNCA DEJA EN BLANCO)
+// 4. CONTROL DE VISTAS
 // ==========================================
 function showView(view) {
-  // Si algo llama a showView con login o auth, SOLO abrimos el modal sin ocultar la página
   if (typeof view === 'string' && (view.includes('login') || view.includes('auth') || view.includes('register') || view.includes('signin') || view.includes('signup'))) {
     const tab = (view.includes('register') || view.includes('signup')) ? 'register' : 'login';
     openAuthModal(tab);
     return;
   }
 
-  // Identificar el catálogo sin ocultar el <main> completo
   const catalogEl = $('#view-catalog') || $('#catalog-view') || $('#products-container')?.closest('section') || $('#products-container')?.parentElement;
   const checkoutEl = $('#view-checkout') || $('#checkout-view');
   const receiptEl = $('#view-receipt') || $('#receipt-view');
@@ -327,19 +336,23 @@ function setupAuthModal() {
         <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="text-sm font-black uppercase pb-2 border-b-2 border-white text-white">Iniciar Sesión</button>
         <button type="button" id="tab-reg" onclick="switchAuthTab('register')" class="text-sm font-black uppercase pb-2 border-b-2 border-transparent text-zinc-400">Registrarse</button>
       </div>
+
+      <!-- FORMULARIO LOGIN -->
       <form id="form-login" onsubmit="handleAuthSubmit(event, 'login')" class="space-y-4">
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="login-email" required placeholder="tu@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="login-email" required placeholder="tu@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
         <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Entrar</button>
         <div class="pt-4 border-t border-zinc-800 grid grid-cols-2 gap-2">
-          <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-1.5 bg-zinc-800 text-[11px] font-bold rounded border border-zinc-700">🔑 Admin</button>
-          <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-1.5 bg-zinc-800 text-[11px] font-bold rounded border border-zinc-700">👤 Cliente</button>
+          <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">🔑 Admin Demo</button>
+          <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">👤 Cliente Demo</button>
         </div>
       </form>
+
+      <!-- FORMULARIO REGISTRO -->
       <form id="form-register" onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4 hidden">
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label><input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="reg-email" required placeholder="ejemplo@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label><input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="reg-email" required placeholder="ejemplo@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
         <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Crear Cuenta y Entrar</button>
       </form>
     </div>`;
@@ -379,20 +392,32 @@ function quickFill(e, p) {
 }
 
 function handleAuthSubmit(e, type) {
-  e.preventDefault();
-  const users = storage('bonez_registered_users') || [];
+  if (e) e.preventDefault();
+  const users = storage('bonez_registered_users') || [...DEFAULT_ACCOUNTS];
+
   if (type === 'login') {
-    const email = $('#login-email').value.trim().toLowerCase();
-    const pass = $('#login-password').value;
+    const email = ($('#login-email')?.value || '').trim().toLowerCase();
+    const pass = $('#login-password')?.value || '';
     const matched = users.find(u => u.email.toLowerCase() === email && u.password === pass);
-    if (matched) return authSuccess({ nombre: matched.nombre, email: matched.email, role: 'CLIENTE' });
-    if (email === 'admin@bonez.com') return authSuccess({ nombre: 'Admin BoneZ', email, role: 'ADMIN' });
-    if (email === 'cliente@bonez.com') return authSuccess({ nombre: 'Goth Skater', email, role: 'CLIENTE' });
-    if (email && pass) return authSuccess({ nombre: email.split('@')[0], email, role: 'CLIENTE' });
+    if (matched) return authSuccess({ nombre: matched.nombre, email: matched.email, role: matched.role || 'CLIENTE' });
+    if (email === 'admin@bonez.com' && pass === 'admin123') return authSuccess({ nombre: 'Admin BoneZ', email, role: 'ADMIN' });
+    if (email === 'cliente@bonez.com' && pass === 'cliente123') return authSuccess({ nombre: 'Goth Skater', email, role: 'CLIENTE' });
     showToast('Credenciales incorrectas.', 'error');
   } else {
-    const nombre = $('#reg-name').value.trim(), email = $('#reg-email').value.trim().toLowerCase(), pass = $('#reg-password').value;
-    if (users.some(u => u.email.toLowerCase() === email)) return showToast('El correo ya existe. Inicia sesión.', 'error');
+    const nombre = ($('#reg-name')?.value || '').trim();
+    const email = ($('#reg-email')?.value || '').trim().toLowerCase();
+    const pass = $('#reg-password')?.value || '';
+
+    if (!nombre || !email || !pass) {
+      return showToast('Completa todos los campos.', 'error');
+    }
+    if (pass.length < 4) {
+      return showToast('La contraseña debe tener mínimo 4 caracteres.', 'error');
+    }
+    if (users.some(u => u.email.toLowerCase() === email)) {
+      return showToast('El correo ya existe. Inicia sesión.', 'error');
+    }
+
     const newUser = { nombre, email, password: pass, role: 'CLIENTE' };
     users.push(newUser);
     storage('bonez_registered_users', users);
@@ -405,7 +430,7 @@ function authSuccess(user) {
   storage('bonez_user', currentUser);
   initUserSession();
   closeAuthModal();
-  showToast(`Bienvenido, ${user.nombre}`, 'success');
+  showToast(`¡Bienvenido, ${user.nombre}!`, 'success');
 }
 
 function logoutUser() {
@@ -522,7 +547,7 @@ function setupEvents() {
       return;
     }
 
-    // Interceptar únicamente elementos interactivos (botones / links)
+    // Interceptar botones / links
     const btn = e.target.closest('button, a, [role="button"]');
     if (!btn) return;
 
@@ -621,7 +646,7 @@ function showToast(msg, type = 'info') {
 Object.assign(window, {
   showView, addToCart, updateCartQty, removeFromCart, toggleCart,
   openCart: () => toggleCart(true), closeCart: () => toggleCart(false),
-  openAuthModal, closeAuthModal, switchAuthTab, quickFill, logoutUser,
+  openAuthModal, closeAuthModal, switchAuthTab, quickFill, handleAuthSubmit, logoutUser,
   handleProceedToCheckout: handleProceedCheckout, proceedToCheckout: handleProceedCheckout,
   confirmOrder, openProductModal
 });
