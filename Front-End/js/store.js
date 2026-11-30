@@ -1,17 +1,16 @@
 /**
- * BONEZ STREETWEAR - Core Store Engine
- * Includes: Catalog, Live Search/Filter, Cart Drawer, Multi-Auth (1-Click Demo & Custom Sign Up), Native Checkout & Receipt
+ * BONEZ STREETWEAR - Core Store Engine (Estable & Optimizado)
  */
 
 const API_URL = 'https://bonez-streetwear.onrender.com/api';
 
-// Cuentas predeterminadas del sistema
+// Cuentas Predeterminadas (Acceso sin necesidad de registrarse)
 const DEFAULT_ACCOUNTS = [
   { nombre: 'Cliente Demo', email: 'cliente@bonez.com', password: 'cliente123', role: 'CLIENTE' },
   { nombre: 'Admin BoneZ', email: 'admin@bonez.com', password: 'admin123', role: 'ADMIN' }
 ];
 
-// Catálogo Oficial BoneZ (12 Productos)
+// Catálogo Oficial BoneZ (12 Productos Oficiales)
 const OFFICIAL_PRODUCTS = [
   { id: 1, nombre: 'JEANS SLIM FIT', precio: 39.99, categoria: 'Pantalones', stock: 22, imagen: 'https://images.unsplash.com/photo-1542272604-780c96856592?q=80&w=800&auto=format&fit=crop', descripcion: 'Jeans corte slim fit en denim oscuro con acabados desgastados.' },
   { id: 2, nombre: 'BONEZ SKULL HEAVYWEIGHT HOODIE', precio: 64.99, categoria: 'Sudaderas', stock: 17, imagen: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=800&auto=format&fit=crop', descripcion: 'Hoodie negro heavyweight 450 GSM con serigrafía de cráneo gótico.' },
@@ -27,40 +26,43 @@ const OFFICIAL_PRODUCTS = [
   { id: 12, nombre: 'FEMUR BONE INDUSTRIAL BELT', precio: 40.00, categoria: 'Accesorios', stock: 11, imagen: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=800&auto=format&fit=crop', descripcion: 'Cinturón industrial de alta resistencia con hebilla metálica.' }
 ];
 
-// Estado de la Aplicación
 let products = [...OFFICIAL_PRODUCTS];
 let currentCategory = 'all';
 let currentSearch = '';
 let currentSort = 'default';
 
 // ==========================================
-// INICIALIZACIÓN
+// INICIALIZADOR SEGURO (A PRUEBA DE FALLOS)
 // ==========================================
-document.addEventListener('DOMContentLoaded', () => {
+function startBoneZApp() {
   initStorage();
-  initAuthUI();
+  renderProducts(); // Pinta los productos de inmediato (0ms de espera)
   initCartUI();
+  initAuthUI();
   initCatalogFilters();
   initCheckoutFlow();
-  loadProducts();
   updateCartBadge();
-});
+  loadProductsFromAPI(); // Sincroniza en background sin trabar la interfaz
+}
 
-// Inicializar almacenamiento con cuentas demo
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startBoneZApp);
+} else {
+  startBoneZApp();
+}
+
 function initStorage() {
-  if (!localStorage.getItem('bonez_cart')) {
-    localStorage.setItem('bonez_cart', JSON.stringify([]));
-  }
-  if (!localStorage.getItem('bonez_registered_users')) {
-    localStorage.setItem('bonez_registered_users', JSON.stringify(DEFAULT_ACCOUNTS));
-  }
-  if (!localStorage.getItem('bonez_orders')) {
-    localStorage.setItem('bonez_orders', JSON.stringify([]));
+  try {
+    if (!localStorage.getItem('bonez_cart')) localStorage.setItem('bonez_cart', JSON.stringify([]));
+    if (!localStorage.getItem('bonez_registered_users')) localStorage.setItem('bonez_registered_users', JSON.stringify(DEFAULT_ACCOUNTS));
+    if (!localStorage.getItem('bonez_orders')) localStorage.setItem('bonez_orders', JSON.stringify([]));
+  } catch (e) {
+    console.warn('Storage warning:', e);
   }
 }
 
-// Cargar productos de la API con fallback
-async function loadProducts() {
+// Carga en segundo plano desde el backend
+async function loadProductsFromAPI() {
   try {
     const res = await fetch(`${API_URL}/productos`);
     if (res.ok) {
@@ -76,16 +78,16 @@ async function loadProducts() {
           imagen: p.imagen_url || p.imagen || OFFICIAL_PRODUCTS[0].imagen,
           descripcion: p.descripcion || 'Prenda exclusiva BoneZ Streetwear.'
         }));
+        renderProducts();
       }
     }
-  } catch (e) {
-    console.warn('Usando catálogo oficial local.');
+  } catch (err) {
+    // Si Render está suspendido o tarda, el catálogo local ya está mostrado
   }
-  renderProducts();
 }
 
 // ==========================================
-// VISTAS NATIVAS
+// CAMBIO DE VISTAS NATIVAS
 // ==========================================
 function showView(viewName) {
   const views = {
@@ -95,14 +97,15 @@ function showView(viewName) {
     orders: document.getElementById('view-orders')
   };
 
-  Object.keys(views).forEach(k => {
-    if (views[k]) {
-      if (k === viewName) {
-        views[k].classList.remove('hidden');
-        views[k].style.display = 'block';
+  Object.keys(views).forEach(key => {
+    const el = views[key];
+    if (el) {
+      if (key === viewName) {
+        el.classList.remove('hidden');
+        el.style.display = 'block';
       } else {
-        views[k].classList.add('hidden');
-        views[k].style.display = 'none';
+        el.classList.add('hidden');
+        el.style.display = 'none';
       }
     }
   });
@@ -111,7 +114,7 @@ function showView(viewName) {
 }
 
 // ==========================================
-// CATÁLOGO Y FILTROS
+// CATÁLOGO, BÚSQUEDA Y FILTROS
 // ==========================================
 function initCatalogFilters() {
   document.querySelectorAll('.category-btn, [data-category]').forEach(btn => {
@@ -144,14 +147,6 @@ function initCatalogFilters() {
       renderProducts();
     });
   }
-
-  const backBtns = document.querySelectorAll('#btn-back-to-store, [data-action="back-to-store"]');
-  backBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      showView('catalog');
-    });
-  });
 }
 
 function renderProducts() {
@@ -171,8 +166,8 @@ function renderProducts() {
   if (filtered.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full py-16 text-center text-zinc-500 font-mono">
-        <p class="text-xl">NO SE ENCONTRARON PRODUCTOS</p>
-        <p class="text-xs mt-2 text-zinc-600">Intenta con otra búsqueda o categoría.</p>
+        <p class="text-xl">NO SE ENCONTRARON PRENDAS</p>
+        <p class="text-xs mt-2 text-zinc-600">Prueba con otra búsqueda o filtro.</p>
       </div>`;
     return;
   }
@@ -205,7 +200,7 @@ function renderProducts() {
 }
 
 // ==========================================
-// CARRITO DE COMPRAS Y DRAWER
+// CARRITO DE COMPRAS
 // ==========================================
 function getCart() {
   try {
@@ -216,7 +211,9 @@ function getCart() {
 }
 
 function saveCart(cart) {
-  localStorage.setItem('bonez_cart', JSON.stringify(cart));
+  try {
+    localStorage.setItem('bonez_cart', JSON.stringify(cart));
+  } catch (e) {}
   updateCartBadge();
   renderCartDrawer();
 }
@@ -231,7 +228,7 @@ function updateCartBadge() {
   if (!badge) {
     badge = document.createElement('span');
     badge.id = 'cart-count';
-    badge.className = 'absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold font-mono h-4 w-4 rounded-full flex items-center justify-center pointer-events-none transition-transform duration-200';
+    badge.className = 'absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold font-mono h-4 w-4 rounded-full flex items-center justify-center pointer-events-none';
     cartBtn.style.position = 'relative';
     cartBtn.appendChild(badge);
   }
@@ -267,28 +264,18 @@ function addToCart(productId) {
 
 function initCartUI() {
   const cartBtn = document.getElementById('cart-btn');
-  const cartDrawer = document.getElementById('cart-drawer');
-  const cartBackdrop = document.getElementById('cart-backdrop');
   const cartClose = document.getElementById('cart-close');
+  const cartBackdrop = document.getElementById('cart-backdrop');
   const checkoutBtn = document.getElementById('cart-checkout-btn') || document.getElementById('checkout-btn');
 
-  if (cartBtn) {
-    cartBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openCartDrawer();
-    });
-  }
+  if (cartBtn) cartBtn.addEventListener('click', (e) => { e.preventDefault(); openCartDrawer(); });
+  if (cartClose) cartClose.addEventListener('click', (e) => { e.preventDefault(); closeCartDrawer(); });
+  if (cartBackdrop) cartBackdrop.addEventListener('click', closeCartDrawer);
 
-  if (cartClose) {
-    cartClose.addEventListener('click', (e) => {
+  if (checkoutBtn) {
+    checkoutBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      closeCartDrawer();
-    });
-  }
-
-  if (cartBackdrop) {
-    cartBackdrop.addEventListener('click', () => {
-      closeCartDrawer();
+      proceedToCheckout();
     });
   }
 
@@ -298,13 +285,6 @@ function initCartUI() {
       closeAuthModal();
     }
   });
-
-  if (checkoutBtn) {
-    checkoutBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      proceedToCheckout();
-    });
-  }
 }
 
 function openCartDrawer() {
@@ -332,7 +312,7 @@ function closeCartDrawer() {
     drawer.style.setProperty('transform', 'translateX(100%)', 'important');
     setTimeout(() => {
       drawer.style.setProperty('display', 'none', 'important');
-    }, 250);
+    }, 200);
   }
   if (backdrop) {
     backdrop.classList.add('hidden');
@@ -354,7 +334,7 @@ function renderCartDrawer() {
           <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
         </svg>
         <p class="text-sm">TU CARRITO ESTÁ VACÍO</p>
-        <span class="text-xs text-zinc-600 mt-1">Explora el drop y agrega prendas</span>
+        <span class="text-xs text-zinc-600 mt-1">Explora las prendas y añade tus favoritas</span>
       </div>`;
     if (subtotalEl) subtotalEl.textContent = '$0.00';
     return;
@@ -406,7 +386,7 @@ function removeFromCart(id) {
 }
 
 // ==========================================
-// AUTENTICACIÓN (LOGIN, REGISTRO & 1-CLIC DEMO)
+// AUTENTICACIÓN (1-CLIC DEMO + LOGIN + REGISTRO)
 // ==========================================
 function getCurrentUser() {
   try {
@@ -417,11 +397,13 @@ function getCurrentUser() {
 }
 
 function setCurrentUser(user) {
-  if (user) {
-    localStorage.setItem('bonez_user', JSON.stringify(user));
-  } else {
-    localStorage.removeItem('bonez_user');
-  }
+  try {
+    if (user) {
+      localStorage.setItem('bonez_user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('bonez_user');
+    }
+  } catch (e) {}
   updateAuthHeader();
 }
 
@@ -447,7 +429,7 @@ function updateAuthHeader() {
       <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-2.5 py-1 rounded">
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span class="text-white font-bold truncate max-w-[120px]">${user.nombre}</span>
-        <span class="text-[10px] bg-zinc-800 text-zinc-400 px-1.5 py-0.2 rounded">${user.role || 'CLIENTE'}</span>
+        <span class="text-[10px] bg-zinc-800 text-zinc-400 px-1 rounded">${user.role || 'CLIENTE'}</span>
       </div>
       <button onclick="logoutUser()" class="text-zinc-400 hover:text-white px-2 py-1 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded transition" title="Cerrar Sesión">
         Salir
@@ -470,7 +452,6 @@ function logoutUser() {
 
 function initAuthUI() {
   updateAuthHeader();
-
   const loginBtn = document.getElementById('login-btn') || document.getElementById('nav-login');
   if (loginBtn) {
     loginBtn.addEventListener('click', (e) => {
@@ -485,7 +466,8 @@ function openAuthModal(notice = '') {
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'auth-modal';
-    modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in';
+    modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm';
+    modal.onclick = (e) => { if (e.target === modal) closeAuthModal(); };
     document.body.appendChild(modal);
   }
 
@@ -495,17 +477,17 @@ function openAuthModal(notice = '') {
 
       <div class="text-center mb-5">
         <h2 class="text-xl font-bold tracking-widest uppercase">BONEZ ACCESS</h2>
-        <p class="text-zinc-400 text-xs mt-1">${notice || 'Accede a tu cuenta o entra en 1 clic con modo demo'}</p>
+        <p class="text-zinc-400 text-xs mt-1">${notice || 'Accede a tu cuenta o ingresa en 1 clic'}</p>
       </div>
 
-      <!-- BOTONES DE ACCESO RÁPIDO EN 1 CLIC -->
+      <!-- BOTONES DE ACCESO INMEDIATO (SIN CREAR CUENTA) -->
       <div class="mb-5 p-3 bg-zinc-900/90 border border-zinc-800 rounded-lg">
-        <span class="text-[11px] text-zinc-400 font-bold block mb-2 uppercase tracking-wider text-center">⚡ Ingreso Rápido (Sin Registro)</span>
+        <span class="text-[11px] text-zinc-400 font-bold block mb-2 uppercase tracking-wider text-center">⚡ Acceso Rápido (1 Clic)</span>
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="quickLogin('cliente@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs py-2 px-3 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700">
+          <button type="button" onclick="quickLogin('cliente@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs py-2 px-2 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700">
             <span>👤</span> Cliente Demo
           </button>
-          <button onclick="quickLogin('admin@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs py-2 px-3 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700">
+          <button type="button" onclick="quickLogin('admin@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs py-2 px-2 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700">
             <span>🛡️</span> Admin Demo
           </button>
         </div>
@@ -516,7 +498,7 @@ function openAuthModal(notice = '') {
         <button id="auth-tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-zinc-500 hover:text-zinc-300">REGISTRARSE</button>
       </div>
 
-      <!-- FORMULARIO DE LOGIN -->
+      <!-- LOGIN -->
       <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="space-y-3">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">CORREO ELECTRÓNICO</label>
@@ -531,7 +513,7 @@ function openAuthModal(notice = '') {
         </button>
       </form>
 
-      <!-- FORMULARIO DE REGISTRO -->
+      <!-- REGISTRO -->
       <form id="auth-register-form" onsubmit="handleAuthRegister(event)" class="space-y-3 hidden">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">NOMBRE COMPLETO</label>
@@ -543,7 +525,7 @@ function openAuthModal(notice = '') {
         </div>
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">CREAR CONTRASEÑA</label>
-          <input type="password" id="reg-password" required placeholder="Mínimo 6 caracteres" class="w-full bg-zinc-900 border border-zinc-800 rounded p-2.5 text-xs text-white focus:outline-none focus:border-white font-mono" />
+          <input type="password" id="reg-password" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-900 border border-zinc-800 rounded p-2.5 text-xs text-white focus:outline-none focus:border-white font-mono" />
         </div>
         <button type="submit" class="w-full bg-white hover:bg-zinc-200 text-black py-2.5 rounded font-bold text-xs uppercase tracking-wider transition mt-4">
           Crear mi Cuenta
@@ -553,7 +535,6 @@ function openAuthModal(notice = '') {
   `;
 
   modal.style.display = 'flex';
-  modal.addEventListener('click', closeAuthModal);
 }
 
 function closeAuthModal() {
@@ -568,33 +549,28 @@ function switchAuthTab(tab) {
   const tabReg = document.getElementById('auth-tab-register');
 
   if (tab === 'login') {
-    loginForm.classList.remove('hidden');
-    regForm.classList.add('hidden');
-    tabLogin.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-white text-white';
-    tabReg.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-zinc-500 hover:text-zinc-300';
+    if (loginForm) loginForm.classList.remove('hidden');
+    if (regForm) regForm.classList.add('hidden');
+    if (tabLogin) tabLogin.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-white text-white';
+    if (tabReg) tabReg.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-zinc-500 hover:text-zinc-300';
   } else {
-    loginForm.classList.add('hidden');
-    regForm.classList.remove('hidden');
-    tabReg.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-white text-white';
-    tabLogin.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-zinc-500 hover:text-zinc-300';
+    if (loginForm) loginForm.classList.add('hidden');
+    if (regForm) regForm.classList.remove('hidden');
+    if (tabReg) tabReg.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-white text-white';
+    if (tabLogin) tabLogin.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-zinc-500 hover:text-zinc-300';
   }
 }
 
-// 1-Click Login para las cuentas de prueba
+// Acceso directo con 1 Clic
 function quickLogin(email) {
-  const demoAccount = DEFAULT_ACCOUNTS.find(a => a.email.toLowerCase() === email.toLowerCase());
-  if (demoAccount) {
-    setCurrentUser({
-      nombre: demoAccount.nombre,
-      email: demoAccount.email,
-      role: demoAccount.role
-    });
+  const account = DEFAULT_ACCOUNTS.find(a => a.email.toLowerCase() === email.toLowerCase());
+  if (account) {
+    setCurrentUser({ nombre: account.nombre, email: account.email, role: account.role });
     closeAuthModal();
-    showToast(`Bienvenido, ${demoAccount.nombre}`);
+    showToast(`Bienvenido, ${account.nombre}`);
   }
 }
 
-// Login con credenciales
 function handleAuthLogin(e) {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim().toLowerCase();
@@ -604,19 +580,14 @@ function handleAuthLogin(e) {
   const found = users.find(u => u.email.toLowerCase() === email && u.password === pass);
 
   if (found) {
-    setCurrentUser({
-      nombre: found.nombre,
-      email: found.email,
-      role: found.role || 'CLIENTE'
-    });
+    setCurrentUser({ nombre: found.nombre, email: found.email, role: found.role || 'CLIENTE' });
     closeAuthModal();
     showToast(`Bienvenido de nuevo, ${found.nombre}`);
   } else {
-    alert('Credenciales incorrectas.\n\nPuedes usar "⚡ Cliente Demo" o registrarte en la pestaña REGISTRARSE.');
+    alert('Credenciales no encontradas.\n\nPuedes usar "⚡ Cliente Demo" para entrar directamente o registrar tu cuenta.');
   }
 }
 
-// Registro de nueva cuenta
 function handleAuthRegister(e) {
   e.preventDefault();
   const name = document.getElementById('reg-name').value.trim();
@@ -630,7 +601,7 @@ function handleAuthRegister(e) {
 
   let users = JSON.parse(localStorage.getItem('bonez_registered_users')) || [...DEFAULT_ACCOUNTS];
   if (users.some(u => u.email.toLowerCase() === email)) {
-    alert('Este correo ya está registrado. Inicia sesión o utiliza otro correo.');
+    alert('Este correo ya está registrado.');
     return;
   }
 
@@ -640,11 +611,11 @@ function handleAuthRegister(e) {
 
   setCurrentUser({ nombre: newUser.nombre, email: newUser.email, role: 'CLIENTE' });
   closeAuthModal();
-  showToast(`¡Cuenta creada con éxito! Bienvenido, ${newUser.nombre}`);
+  showToast(`¡Cuenta creada! Bienvenido, ${newUser.nombre}`);
 }
 
 // ==========================================
-// CHECKOUT Y CONFIRMACIÓN DE PEDIDO
+// CHECKOUT Y CONFIRMACIÓN DE COMPRA
 // ==========================================
 function proceedToCheckout() {
   const cart = getCart();
@@ -656,7 +627,7 @@ function proceedToCheckout() {
   const user = getCurrentUser();
   if (!user) {
     closeCartDrawer();
-    openAuthModal('Inicia sesión o regístrate para proceder al pago');
+    openAuthModal('Inicia sesión para continuar con la compra');
     return;
   }
 
@@ -756,7 +727,7 @@ function renderReceipt(order) {
         <div class="text-center pb-6 border-b border-zinc-800">
           <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 mb-3 border border-emerald-500/20 text-xl font-bold">✓</div>
           <h1 class="text-2xl font-bold tracking-widest">BONEZ STREETWEAR</h1>
-          <p class="text-xs text-zinc-500 mt-1">COMPROBANTE DE ORDEN OFICIAL</p>
+          <p class="text-xs text-zinc-500 mt-1">COMPROBANTE DE COMPRA OFICIAL</p>
         </div>
 
         <div class="grid grid-cols-2 gap-4 my-6 text-xs bg-zinc-900/60 p-4 rounded border border-zinc-800/80">
@@ -779,7 +750,7 @@ function renderReceipt(order) {
         </div>
 
         <div class="mb-6">
-          <h3 class="text-xs text-zinc-400 font-bold uppercase mb-3">ARTÍCULOS ADQUIRIDOS</h3>
+          <h3 class="text-xs text-zinc-400 font-bold uppercase mb-3">ARTÍCULOS</h3>
           <div class="space-y-2">
             ${order.items.map(i => `
               <div class="flex justify-between items-center text-xs py-2 border-b border-zinc-900">
@@ -829,3 +800,29 @@ function showToast(message) {
     toast.classList.add('translate-y-20', 'opacity-0');
   }, 2200);
 }
+
+// Delegación universal para botones con data-action
+document.addEventListener('click', (e) => {
+  const target = e.target;
+  if (target.closest('#btn-back-to-store') || target.closest('[data-action="back-to-store"]')) {
+    e.preventDefault();
+    showView('catalog');
+  }
+});
+
+// EXPOSICIÓN GLOBAL DE FUNCIONES A WINDOW (Elimina errores de ámbito)
+window.addToCart = addToCart;
+window.removeFromCart = removeFromCart;
+window.changeCartQty = changeCartQty;
+window.openCartDrawer = openCartDrawer;
+window.closeCartDrawer = closeCartDrawer;
+window.openAuthModal = openAuthModal;
+window.closeAuthModal = closeAuthModal;
+window.switchAuthTab = switchAuthTab;
+window.quickLogin = quickLogin;
+window.handleAuthLogin = handleAuthLogin;
+window.handleAuthRegister = handleAuthRegister;
+window.logoutUser = logoutUser;
+window.proceedToCheckout = proceedToCheckout;
+window.handleOrderSubmit = handleOrderSubmit;
+window.showView = showView;
