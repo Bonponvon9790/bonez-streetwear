@@ -1,6 +1,6 @@
 /**
- * BoneZ Streetwear - Store Engine v3.2
- * Login, Sign-up, Cart Drawer & Counter, Native Views & Order Pipeline
+ * BoneZ Streetwear - Store Engine v3.3
+ * Multi-Device User Session, Account Badge, Cart Drawer & Native Flow
  */
 
 // ==========================================
@@ -39,18 +39,17 @@ let currentUser = storage('bonez_user') || null;
 if (!currentUser || typeof currentUser !== 'object') currentUser = null;
 
 // ==========================================
-// 2. INICIALIZACIÓN (PROTEGIDA PASO A PASO)
+// 2. INICIALIZACIÓN
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('%c✅ BONEZ ENGINE v3.2 cargado', 'color:#22c55e;font-weight:bold');
-  try { seedUsers(); } catch (e) { console.warn('seed:', e); }
-  try { setupAuthModal(); } catch (e) { console.warn('modal:', e); }
-  try { initUserSession(); } catch (e) { console.warn('session:', e); }
-  try { renderCatalog(products); } catch (e) { console.warn('catalog:', e); }
+  seedUsers();
+  setupAuthModal();
+  initUserSession();
+  renderCatalog(products);
   fetchProducts();
-  try { setupEvents(); } catch (e) { console.warn('events:', e); }
-  try { renderCartBadge(); } catch (e) { console.warn('badge:', e); }
-  try { showView('catalog'); } catch (e) { console.warn('view:', e); }
+  setupEvents();
+  renderCartBadge();
+  showView('catalog');
 });
 
 function seedUsers() {
@@ -322,8 +321,97 @@ function renderOrders() {
 }
 
 // ==========================================
-// 5. AUTENTICACIÓN COMO MODAL FLOTANTE
+// 5. AUTENTICACIÓN Y SESIÓN DE USUARIO
 // ==========================================
+function findLoginButtons() {
+  return $$('a, button').filter(el => {
+    if (el.closest('#auth-modal') || el.closest('#user-profile-modal')) return false;
+    const id = (el.id || '').toLowerCase();
+    const txt = (el.textContent || '').trim().toLowerCase();
+    const href = (el.getAttribute('href') || '').toLowerCase();
+    return id === 'login-btn' || id === 'btn-login' || id === 'nav-login' ||
+           txt === 'ingresar' || txt === 'login' || href.includes('login.html');
+  });
+}
+
+function initUserSession() {
+  // Limpiar badges existentes para evitar duplicados
+  $$('.bonez-user-badge').forEach(b => b.remove());
+
+  const loginBtns = findLoginButtons();
+  const navOrders = $('#nav-my-orders') || $('[data-nav="orders"]');
+  if (navOrders) navOrders.style.display = currentUser ? 'inline-block' : 'none';
+
+  if (currentUser) {
+    loginBtns.forEach(btn => {
+      btn.style.display = 'none';
+
+      const badge = document.createElement('div');
+      badge.className = 'bonez-user-badge flex items-center gap-2 font-mono text-xs';
+      badge.innerHTML = `
+        <button type="button" onclick="openAccountModal()" class="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 px-3 py-1.5 rounded-lg transition" title="Ver Mi Cuenta">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-bold text-white uppercase tracking-wider max-w-[120px] truncate">${escapeHTML(currentUser.nombre)}</span>
+          <span class="text-[10px] bg-zinc-800 text-zinc-400 px-1 py-0.2 rounded border border-zinc-700">${escapeHTML(currentUser.role || 'CLIENTE')}</span>
+        </button>
+        <button type="button" onclick="logoutUser()" class="text-red-400 hover:text-red-300 font-bold px-2 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition" title="Cerrar Sesión">Salir</button>
+      `;
+
+      btn.parentNode.insertBefore(badge, btn);
+    });
+  } else {
+    loginBtns.forEach(btn => {
+      btn.style.display = '';
+    });
+  }
+}
+
+function openAccountModal() {
+  if (!currentUser) return openAuthModal('login');
+  let modal = $('#user-profile-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'user-profile-modal';
+    document.body.appendChild(modal);
+  }
+  const orders = (storage('bonez_orders') || []).filter(o => o.customerEmail === currentUser.email);
+
+  modal.className = 'fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono';
+  modal.innerHTML = `
+    <div class="bg-zinc-950 border border-zinc-800 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative text-white" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeAccountModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-lg font-bold">✕</button>
+
+      <div class="text-center pb-4 border-b border-zinc-800 mb-4">
+        <div class="w-14 h-14 bg-zinc-900 border border-zinc-700 rounded-full flex items-center justify-center mx-auto mb-2 text-2xl">👤</div>
+        <h3 class="text-base font-black uppercase text-white">${escapeHTML(currentUser.nombre)}</h3>
+        <p class="text-xs text-zinc-400 mt-0.5">${escapeHTML(currentUser.email)}</p>
+        <span class="inline-block mt-2 text-[10px] bg-zinc-800 text-zinc-300 border border-zinc-700 px-2.5 py-0.5 rounded uppercase font-bold">${escapeHTML(currentUser.role || 'CLIENTE')}</span>
+      </div>
+
+      <div class="bg-zinc-900/60 p-3 rounded-lg border border-zinc-800 mb-4 text-xs space-y-2">
+        <div class="flex justify-between"><span class="text-zinc-500">Estado:</span><span class="text-emerald-400 font-bold">● Conectado</span></div>
+        <div class="flex justify-between"><span class="text-zinc-500">Pedidos realizados:</span><span class="text-white font-bold">${orders.length}</span></div>
+      </div>
+
+      <div class="space-y-2">
+        <button type="button" onclick="closeAccountModal(); showView('orders');" class="w-full py-2.5 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs uppercase rounded-lg border border-zinc-700 transition">
+          📦 Ver Mis Pedidos
+        </button>
+        <button type="button" onclick="closeAccountModal(); logoutUser();" class="w-full py-2.5 bg-red-600/10 hover:bg-red-600/20 text-red-400 font-bold text-xs uppercase rounded-lg border border-red-500/30 transition">
+          Cerrar Sesión
+        </button>
+      </div>
+    </div>
+  `;
+  modal.style.display = 'flex';
+  modal.onclick = (e) => { if (e.target === modal) closeAccountModal(); };
+}
+
+function closeAccountModal() {
+  const modal = $('#user-profile-modal');
+  if (modal) modal.style.display = 'none';
+}
+
 function setupAuthModal() {
   let modal = $('#auth-modal');
   if (!modal) {
@@ -358,8 +446,6 @@ function setupAuthModal() {
         <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
         <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Crear Cuenta y Entrar</button>
       </form>
-
-      <p class="text-center text-[10px] text-zinc-600 mt-4 font-mono">BONEZ ENGINE v3.2 — REGISTRO ACTIVO</p>
     </div>`;
 }
 
@@ -398,8 +484,6 @@ function quickFill(e, p) {
 
 function handleAuthSubmit(e, type) {
   if (e) e.preventDefault();
-
-  // Validación defensiva: si el storage está corrupto, se reinicia
   let users = storage('bonez_registered_users');
   if (!Array.isArray(users)) users = [...DEFAULT_ACCOUNTS];
 
@@ -441,50 +525,6 @@ function logoutUser() {
   initUserSession();
   showView('catalog');
   showToast('Sesión cerrada', 'info');
-}
-
-function initUserSession() {
-  const authContainer = $('#auth-header-container');
-  const loginBtn = $('#login-btn');
-  const navOrders = $('#nav-my-orders');
-
-  if (navOrders) navOrders.style.display = currentUser ? 'inline-block' : 'none';
-
-  if (currentUser) {
-    if (authContainer) {
-      authContainer.innerHTML = `
-        <div id="user-profile-badge" class="flex items-center gap-2">
-          <span class="text-xs font-bold text-white tracking-wide">${escapeHTML(currentUser.nombre)} <span class="text-zinc-400 font-normal">[${currentUser.role}]</span></span>
-          <span class="text-zinc-600">|</span>
-          <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-400 hover:text-red-300">Salir</button>
-        </div>`;
-    } else if (loginBtn) {
-      let badge = $('#user-profile-badge');
-      if (!badge) {
-        badge = document.createElement('div');
-        badge.id = 'user-profile-badge';
-        badge.className = 'flex items-center gap-2';
-        loginBtn.parentNode.insertBefore(badge, loginBtn);
-      }
-      badge.innerHTML = `
-        <span class="text-xs font-bold text-white tracking-wide">${escapeHTML(currentUser.nombre)} <span class="text-zinc-400 font-normal">[${currentUser.role}]</span></span>
-        <span class="text-zinc-600">|</span>
-        <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-400 hover:text-red-300">Salir</button>`;
-      badge.style.display = 'flex';
-      loginBtn.style.display = 'none';
-    }
-  } else {
-    const badge = $('#user-profile-badge');
-    if (badge) badge.style.display = 'none';
-    if (authContainer) {
-      authContainer.innerHTML = `
-        <button id="login-btn" type="button" onclick="openAuthModal('login')" class="text-xs font-bold text-white bg-zinc-800 hover:bg-zinc-700 px-3.5 py-1.5 rounded-lg border border-zinc-700 uppercase">
-          Ingresar
-        </button>`;
-    } else if (loginBtn) {
-      loginBtn.style.display = 'inline-block';
-    }
-  }
 }
 
 // ==========================================
@@ -538,6 +578,12 @@ function setupEvents() {
     const authModal = $('#auth-modal');
     if (authModal && e.target === authModal) {
       closeAuthModal();
+      return;
+    }
+
+    const accountModal = $('#user-profile-modal');
+    if (accountModal && e.target === accountModal) {
+      closeAccountModal();
       return;
     }
 
@@ -621,6 +667,7 @@ function setupEvents() {
     if (e.key === 'Escape') {
       toggleCart(false);
       closeAuthModal();
+      closeAccountModal();
       $('#product-detail-modal')?.classList.add('hidden');
     }
   });
@@ -646,6 +693,7 @@ Object.assign(window, {
   showView, addToCart, updateCartQty, removeFromCart, toggleCart,
   openCart: () => toggleCart(true), closeCart: () => toggleCart(false),
   openAuthModal, closeAuthModal, switchAuthTab, quickFill, handleAuthSubmit, logoutUser,
+  openAccountModal, closeAccountModal,
   handleProceedToCheckout: handleProceedCheckout, proceedToCheckout: handleProceedCheckout,
   confirmOrder, openProductModal
 });
