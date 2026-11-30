@@ -1,5 +1,5 @@
 /**
- * BoneZ Streetwear - Store Engine
+ * BoneZ Streetwear - Store Engine v3.2
  * Login, Sign-up, Cart Drawer & Counter, Native Views & Order Pipeline
  */
 
@@ -34,23 +34,31 @@ const DEFAULT_PRODUCTS = [
 
 let products = [...DEFAULT_PRODUCTS];
 let cart = storage('bonez_cart') || [];
+if (!Array.isArray(cart)) cart = [];
 let currentUser = storage('bonez_user') || null;
+if (!currentUser || typeof currentUser !== 'object') currentUser = null;
 
 // ==========================================
-// 2. INICIALIZACIÓN Y PRODUCTOS
+// 2. INICIALIZACIÓN (PROTEGIDA PASO A PASO)
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
-  if (!storage('bonez_registered_users')) {
+  console.log('%c✅ BONEZ ENGINE v3.2 cargado', 'color:#22c55e;font-weight:bold');
+  try { seedUsers(); } catch (e) { console.warn('seed:', e); }
+  try { setupAuthModal(); } catch (e) { console.warn('modal:', e); }
+  try { initUserSession(); } catch (e) { console.warn('session:', e); }
+  try { renderCatalog(products); } catch (e) { console.warn('catalog:', e); }
+  fetchProducts();
+  try { setupEvents(); } catch (e) { console.warn('events:', e); }
+  try { renderCartBadge(); } catch (e) { console.warn('badge:', e); }
+  try { showView('catalog'); } catch (e) { console.warn('view:', e); }
+});
+
+function seedUsers() {
+  const users = storage('bonez_registered_users');
+  if (!Array.isArray(users)) {
     storage('bonez_registered_users', DEFAULT_ACCOUNTS);
   }
-  setupAuthModal();
-  initUserSession();
-  renderCatalog(products); // Carga local inmediata (0ms)
-  fetchProducts();         // Sincronización API de fondo
-  setupEvents();
-  renderCartBadge();
-  showView('catalog');     // Asegura que el catálogo esté siempre visible al cargar
-});
+}
 
 async function fetchProducts() {
   try {
@@ -94,7 +102,7 @@ function renderCatalog(items) {
           <h3 class="text-lg font-black text-white mt-1 uppercase line-clamp-1">${escapeHTML(p.nombre)}</h3>
         </div>
         <div class="mt-4 pt-4 border-t border-zinc-800 flex items-center justify-between">
-          <div><span class="text-xs text-zinc-400 block font-medium">PRECIO</span><span class="text-xl font-black text-white">$${p.precio.toFixed(2)}</span></div>
+          <div><span class="text-xs text-zinc-400 block font-medium">PRECIO</span><span class="text-xl font-black text-white">$${Number(p.precio).toFixed(2)}</span></div>
           <div class="flex gap-2">
             <button onclick="openProductModal('${p.id}')" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white rounded-lg border border-zinc-700">Ver Detalle</button>
             <button onclick="addToCart('${p.id}')" class="w-9 h-9 bg-white hover:bg-zinc-200 text-black font-bold rounded-lg active:scale-95 text-lg" title="Agregar">+</button>
@@ -139,7 +147,7 @@ function renderCartBadge() {
     badge.textContent = count;
     badge.style.display = count > 0 ? 'flex' : 'none';
   });
-  $$('#cart-count, .cart-count').forEach(el => { el.textContent = count; });
+  $$('.cart-count').forEach(el => { el.textContent = count; });
 }
 
 function addToCart(id) {
@@ -191,7 +199,7 @@ function renderCartDrawer() {
       <img src="${i.imagen}" class="w-16 h-16 object-cover rounded-lg bg-black border border-zinc-700">
       <div class="flex-1 min-w-0">
         <h4 class="text-sm font-bold text-white uppercase truncate">${escapeHTML(i.nombre)}</h4>
-        <span class="text-xs text-zinc-400 font-semibold">$${i.precio.toFixed(2)} c/u</span>
+        <span class="text-xs text-zinc-400 font-semibold">$${Number(i.precio).toFixed(2)} c/u</span>
         <div class="flex items-center gap-2 mt-2">
           <button onclick="updateCartQty('${i.id}', -1)" class="w-6 h-6 bg-zinc-800 text-white rounded flex items-center justify-center font-bold text-xs">-</button>
           <span class="text-xs font-bold text-white px-2">${i.quantity}</span>
@@ -223,12 +231,7 @@ function showView(view) {
   const validViews = ['catalog', 'checkout', 'receipt', 'orders'];
   const targetView = validViews.includes(view) ? view : 'catalog';
 
-  const viewMap = {
-    catalog: catalogEl,
-    checkout: checkoutEl,
-    receipt: receiptEl,
-    orders: ordersEl
-  };
+  const viewMap = { catalog: catalogEl, checkout: checkoutEl, receipt: receiptEl, orders: ordersEl };
 
   Object.entries(viewMap).forEach(([k, el]) => {
     if (!el) return;
@@ -261,7 +264,7 @@ function renderCheckout() {
       <div class="flex justify-between items-center py-2.5 border-b border-zinc-800 text-sm">
         <div class="flex items-center gap-3">
           <img src="${i.imagen}" class="w-10 h-10 object-cover rounded bg-black">
-          <div><p class="font-bold text-white uppercase text-xs">${escapeHTML(i.nombre)}</p><p class="text-zinc-500 text-[11px]">${i.quantity} × $${i.precio.toFixed(2)}</p></div>
+          <div><p class="font-bold text-white uppercase text-xs">${escapeHTML(i.nombre)}</p><p class="text-zinc-500 text-[11px]">${i.quantity} × $${Number(i.precio).toFixed(2)}</p></div>
         </div>
         <span class="font-black text-white">$${(i.precio * i.quantity).toFixed(2)}</span>
       </div>`).join('');
@@ -339,22 +342,24 @@ function setupAuthModal() {
 
       <!-- FORMULARIO LOGIN -->
       <form id="form-login" onsubmit="handleAuthSubmit(event, 'login')" class="space-y-4">
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="login-email" required placeholder="tu@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="login-email" required placeholder="tu@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
         <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Entrar</button>
         <div class="pt-4 border-t border-zinc-800 grid grid-cols-2 gap-2">
-          <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">🔑 Admin Demo</button>
-          <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">👤 Cliente Demo</button>
+          <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">🔑 Admin</button>
+          <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">👤 Cliente</button>
         </div>
       </form>
 
       <!-- FORMULARIO REGISTRO -->
       <form id="form-register" onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4 hidden">
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label><input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="reg-email" required placeholder="ejemplo@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500 font-mono"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label><input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="reg-email" required placeholder="ejemplo@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
+        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
         <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Crear Cuenta y Entrar</button>
       </form>
+
+      <p class="text-center text-[10px] text-zinc-600 mt-4 font-mono">BONEZ ENGINE v3.2 — REGISTRO ACTIVO</p>
     </div>`;
 }
 
@@ -393,12 +398,15 @@ function quickFill(e, p) {
 
 function handleAuthSubmit(e, type) {
   if (e) e.preventDefault();
-  const users = storage('bonez_registered_users') || [...DEFAULT_ACCOUNTS];
+
+  // Validación defensiva: si el storage está corrupto, se reinicia
+  let users = storage('bonez_registered_users');
+  if (!Array.isArray(users)) users = [...DEFAULT_ACCOUNTS];
 
   if (type === 'login') {
     const email = ($('#login-email')?.value || '').trim().toLowerCase();
     const pass = $('#login-password')?.value || '';
-    const matched = users.find(u => u.email.toLowerCase() === email && u.password === pass);
+    const matched = users.find(u => (u.email || '').toLowerCase() === email && u.password === pass);
     if (matched) return authSuccess({ nombre: matched.nombre, email: matched.email, role: matched.role || 'CLIENTE' });
     if (email === 'admin@bonez.com' && pass === 'admin123') return authSuccess({ nombre: 'Admin BoneZ', email, role: 'ADMIN' });
     if (email === 'cliente@bonez.com' && pass === 'cliente123') return authSuccess({ nombre: 'Goth Skater', email, role: 'CLIENTE' });
@@ -408,15 +416,9 @@ function handleAuthSubmit(e, type) {
     const email = ($('#reg-email')?.value || '').trim().toLowerCase();
     const pass = $('#reg-password')?.value || '';
 
-    if (!nombre || !email || !pass) {
-      return showToast('Completa todos los campos.', 'error');
-    }
-    if (pass.length < 4) {
-      return showToast('La contraseña debe tener mínimo 4 caracteres.', 'error');
-    }
-    if (users.some(u => u.email.toLowerCase() === email)) {
-      return showToast('El correo ya existe. Inicia sesión.', 'error');
-    }
+    if (!nombre || !email || !pass) return showToast('Completa todos los campos.', 'error');
+    if (pass.length < 4) return showToast('La contraseña debe tener mínimo 4 caracteres.', 'error');
+    if (users.some(u => (u.email || '').toLowerCase() === email)) return showToast('El correo ya existe. Inicia sesión.', 'error');
 
     const newUser = { nombre, email, password: pass, role: 'CLIENTE' };
     users.push(newUser);
@@ -501,11 +503,11 @@ function openProductModal(id) {
   modal.classList.remove('hidden');
   modal.innerHTML = `
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-2xl w-full overflow-hidden flex flex-col md:flex-row text-white relative">
-      <button onclick="$('#product-detail-modal').classList.add('hidden')" class="absolute top-3 right-3 z-10 w-8 h-8 bg-black/60 rounded-full">✕</button>
+      <button onclick="document.getElementById('product-detail-modal').classList.add('hidden')" class="absolute top-3 right-3 z-10 w-8 h-8 bg-black/60 rounded-full">✕</button>
       <img src="${p.imagen}" class="md:w-1/2 aspect-square object-cover bg-black">
       <div class="p-6 md:w-1/2 flex flex-col justify-between">
         <div><span class="text-xs uppercase text-zinc-400 font-bold">${escapeHTML(p.categoria)}</span><h2 class="text-xl font-black mt-1 mb-2 uppercase">${escapeHTML(p.nombre)}</h2><p class="text-zinc-400 text-xs mb-4">${escapeHTML(p.descripcion)}</p><span class="text-xs bg-zinc-800 px-2 py-1 rounded text-zinc-300">Stock: ${p.stock}</span></div>
-        <div class="mt-6 pt-4 border-t border-zinc-800 flex justify-between items-center"><span class="text-2xl font-black">$${p.precio.toFixed(2)}</span><button onclick="addToCart('${p.id}'); $('#product-detail-modal').classList.add('hidden')" class="px-5 py-2.5 bg-white text-black font-black uppercase rounded-lg text-xs">Agregar</button></div>
+        <div class="mt-6 pt-4 border-t border-zinc-800 flex justify-between items-center"><span class="text-2xl font-black">$${Number(p.precio).toFixed(2)}</span><button onclick="addToCart('${p.id}'); document.getElementById('product-detail-modal').classList.add('hidden')" class="px-5 py-2.5 bg-white text-black font-black uppercase rounded-lg text-xs">Agregar</button></div>
       </div>
     </div>`;
 }
@@ -533,21 +535,18 @@ function setupEvents() {
   });
 
   document.addEventListener('click', (e) => {
-    // 1. Clic en fondo exterior del modal de Login para cerrarlo
     const authModal = $('#auth-modal');
     if (authModal && e.target === authModal) {
       closeAuthModal();
       return;
     }
 
-    // 2. Clic en fondo del Carrito para cerrarlo
     const backdrop = getBackdrop();
     if (backdrop && (e.target === backdrop || e.target.id === 'cart-backdrop')) {
       toggleCart(false);
       return;
     }
 
-    // Interceptar botones / links
     const btn = e.target.closest('button, a, [role="button"]');
     if (!btn) return;
 
