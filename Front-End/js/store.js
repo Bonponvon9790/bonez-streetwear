@@ -1,16 +1,17 @@
 /**
- * BONEZ STREETWEAR - Core Store Engine (Estable & Optimizado)
+ * BONEZ STREETWEAR - Core Store Engine
+ * Carga Inmediata (0ms) | Catálogo Oficial | Carrito | Auth 1-Clic & Registro | Checkout Nativo
  */
 
 const API_URL = 'https://bonez-streetwear.onrender.com/api';
 
-// Cuentas Predeterminadas (Acceso sin necesidad de registrarse)
+// Cuentas de Acceso Rápido
 const DEFAULT_ACCOUNTS = [
   { nombre: 'Cliente Demo', email: 'cliente@bonez.com', password: 'cliente123', role: 'CLIENTE' },
   { nombre: 'Admin BoneZ', email: 'admin@bonez.com', password: 'admin123', role: 'ADMIN' }
 ];
 
-// Catálogo Oficial BoneZ (12 Productos Oficiales)
+// Catálogo Oficial BoneZ (12 Prendas)
 const OFFICIAL_PRODUCTS = [
   { id: 1, nombre: 'JEANS SLIM FIT', precio: 39.99, categoria: 'Pantalones', stock: 22, imagen: 'https://images.unsplash.com/photo-1542272604-780c96856592?q=80&w=800&auto=format&fit=crop', descripcion: 'Jeans corte slim fit en denim oscuro con acabados desgastados.' },
   { id: 2, nombre: 'BONEZ SKULL HEAVYWEIGHT HOODIE', precio: 64.99, categoria: 'Sudaderas', stock: 17, imagen: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=800&auto=format&fit=crop', descripcion: 'Hoodie negro heavyweight 450 GSM con serigrafía de cráneo gótico.' },
@@ -32,17 +33,28 @@ let currentSearch = '';
 let currentSort = 'default';
 
 // ==========================================
-// INICIALIZADOR SEGURO (A PRUEBA DE FALLOS)
+// ARRANQUE SEGURO E INMEDIATO
 // ==========================================
 function startBoneZApp() {
-  initStorage();
-  renderProducts(); // Pinta los productos de inmediato (0ms de espera)
-  initCartUI();
-  initAuthUI();
-  initCatalogFilters();
-  initCheckoutFlow();
-  updateCartBadge();
-  loadProductsFromAPI(); // Sincroniza en background sin trabar la interfaz
+  // 1. Ocultar posibles pantallas de carga
+  document.querySelectorAll('#loader, #preloader, #loading, #loading-screen, #loading-overlay, .loader, .preloader').forEach(el => {
+    el.style.setProperty('display', 'none', 'important');
+  });
+
+  // 2. Mostrar la tienda y el catálogo
+  showView('catalog');
+
+  // 3. Inicializar módulos protegidos
+  try { initStorage(); } catch (e) { console.warn('Storage error:', e); }
+  try { renderProducts(); } catch (e) { console.warn('Render error:', e); }
+  try { initCartUI(); } catch (e) { console.warn('Cart error:', e); }
+  try { initAuthUI(); } catch (e) { console.warn('Auth error:', e); }
+  try { initCatalogFilters(); } catch (e) { console.warn('Filters error:', e); }
+  try { initCheckoutFlow(); } catch (e) { console.warn('Checkout error:', e); }
+  try { updateCartBadge(); } catch (e) { console.warn('Badge error:', e); }
+
+  // 4. Sincronizar catálogo con backend en segundo plano
+  syncProductsFromAPI();
 }
 
 if (document.readyState === 'loading') {
@@ -52,17 +64,12 @@ if (document.readyState === 'loading') {
 }
 
 function initStorage() {
-  try {
-    if (!localStorage.getItem('bonez_cart')) localStorage.setItem('bonez_cart', JSON.stringify([]));
-    if (!localStorage.getItem('bonez_registered_users')) localStorage.setItem('bonez_registered_users', JSON.stringify(DEFAULT_ACCOUNTS));
-    if (!localStorage.getItem('bonez_orders')) localStorage.setItem('bonez_orders', JSON.stringify([]));
-  } catch (e) {
-    console.warn('Storage warning:', e);
-  }
+  if (!localStorage.getItem('bonez_cart')) localStorage.setItem('bonez_cart', JSON.stringify([]));
+  if (!localStorage.getItem('bonez_registered_users')) localStorage.setItem('bonez_registered_users', JSON.stringify(DEFAULT_ACCOUNTS));
+  if (!localStorage.getItem('bonez_orders')) localStorage.setItem('bonez_orders', JSON.stringify([]));
 }
 
-// Carga en segundo plano desde el backend
-async function loadProductsFromAPI() {
+async function syncProductsFromAPI() {
   try {
     const res = await fetch(`${API_URL}/productos`);
     if (res.ok) {
@@ -82,30 +89,29 @@ async function loadProductsFromAPI() {
       }
     }
   } catch (err) {
-    // Si Render está suspendido o tarda, el catálogo local ya está mostrado
+    // Si Render duerme o falla, el catálogo local ya está visible y funcional
   }
 }
 
 // ==========================================
-// CAMBIO DE VISTAS NATIVAS
+// VISTAS DE LA TIENDA
 // ==========================================
 function showView(viewName) {
   const views = {
-    catalog: document.getElementById('view-catalog'),
-    checkout: document.getElementById('view-checkout'),
-    receipt: document.getElementById('view-receipt'),
-    orders: document.getElementById('view-orders')
+    catalog: document.getElementById('view-catalog') || document.getElementById('catalog-view'),
+    checkout: document.getElementById('view-checkout') || document.getElementById('checkout-view'),
+    receipt: document.getElementById('view-receipt') || document.getElementById('receipt-view'),
+    orders: document.getElementById('view-orders') || document.getElementById('orders-view')
   };
 
-  Object.keys(views).forEach(key => {
-    const el = views[key];
+  Object.entries(views).forEach(([key, el]) => {
     if (el) {
       if (key === viewName) {
         el.classList.remove('hidden');
-        el.style.display = 'block';
+        el.style.setProperty('display', 'block', 'important');
       } else {
         el.classList.add('hidden');
-        el.style.display = 'none';
+        el.style.setProperty('display', 'none', 'important');
       }
     }
   });
@@ -114,7 +120,7 @@ function showView(viewName) {
 }
 
 // ==========================================
-// CATÁLOGO, BÚSQUEDA Y FILTROS
+// CATÁLOGO Y FILTROS
 // ==========================================
 function initCatalogFilters() {
   document.querySelectorAll('.category-btn, [data-category]').forEach(btn => {
@@ -150,7 +156,10 @@ function initCatalogFilters() {
 }
 
 function renderProducts() {
-  const grid = document.getElementById('products-grid');
+  const grid = document.getElementById('products-grid') || 
+               document.getElementById('products-container') || 
+               document.getElementById('product-grid') ||
+               document.querySelector('[data-products-grid]');
   if (!grid) return;
 
   let filtered = products.filter(p => {
@@ -167,7 +176,7 @@ function renderProducts() {
     grid.innerHTML = `
       <div class="col-span-full py-16 text-center text-zinc-500 font-mono">
         <p class="text-xl">NO SE ENCONTRARON PRENDAS</p>
-        <p class="text-xs mt-2 text-zinc-600">Prueba con otra búsqueda o filtro.</p>
+        <p class="text-xs mt-2 text-zinc-600">Prueba con otra búsqueda o categoría.</p>
       </div>`;
     return;
   }
@@ -228,7 +237,7 @@ function updateCartBadge() {
   if (!badge) {
     badge = document.createElement('span');
     badge.id = 'cart-count';
-    badge.className = 'absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold font-mono h-4 w-4 rounded-full flex items-center justify-center pointer-events-none';
+    badge.className = 'absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold font-mono h-4 w-4 rounded-full flex items-center justify-center pointer-events-none z-10';
     cartBtn.style.position = 'relative';
     cartBtn.appendChild(badge);
   }
@@ -293,8 +302,8 @@ function openCartDrawer() {
   renderCartDrawer();
 
   if (drawer) {
+    drawer.classList.remove('hidden', 'translate-x-full');
     drawer.style.setProperty('display', 'flex', 'important');
-    drawer.classList.remove('translate-x-full');
     drawer.style.setProperty('transform', 'translateX(0)', 'important');
   }
   if (backdrop) {
@@ -398,11 +407,8 @@ function getCurrentUser() {
 
 function setCurrentUser(user) {
   try {
-    if (user) {
-      localStorage.setItem('bonez_user', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('bonez_user');
-    }
+    if (user) localStorage.setItem('bonez_user', JSON.stringify(user));
+    else localStorage.removeItem('bonez_user');
   } catch (e) {}
   updateAuthHeader();
 }
@@ -446,7 +452,7 @@ function updateAuthHeader() {
 
 function logoutUser() {
   setCurrentUser(null);
-  showToast('Sesión finalizada.');
+  showToast('Sesión cerrada.');
   showView('catalog');
 }
 
@@ -477,17 +483,17 @@ function openAuthModal(notice = '') {
 
       <div class="text-center mb-5">
         <h2 class="text-xl font-bold tracking-widest uppercase">BONEZ ACCESS</h2>
-        <p class="text-zinc-400 text-xs mt-1">${notice || 'Accede a tu cuenta o ingresa en 1 clic'}</p>
+        <p class="text-zinc-400 text-xs mt-1">${notice || 'Entra sin crear cuenta o regístrate'}</p>
       </div>
 
       <!-- BOTONES DE ACCESO INMEDIATO (SIN CREAR CUENTA) -->
       <div class="mb-5 p-3 bg-zinc-900/90 border border-zinc-800 rounded-lg">
         <span class="text-[11px] text-zinc-400 font-bold block mb-2 uppercase tracking-wider text-center">⚡ Acceso Rápido (1 Clic)</span>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="quickLogin('cliente@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs py-2 px-2 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700">
+          <button type="button" onclick="quickLogin('cliente@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs py-2 px-2 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700 active:scale-95">
             <span>👤</span> Cliente Demo
           </button>
-          <button type="button" onclick="quickLogin('admin@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs py-2 px-2 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700">
+          <button type="button" onclick="quickLogin('admin@bonez.com')" class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs py-2 px-2 rounded font-bold transition flex items-center justify-center gap-1.5 border border-zinc-700 active:scale-95">
             <span>🛡️</span> Admin Demo
           </button>
         </div>
@@ -561,7 +567,6 @@ function switchAuthTab(tab) {
   }
 }
 
-// Acceso directo con 1 Clic
 function quickLogin(email) {
   const account = DEFAULT_ACCOUNTS.find(a => a.email.toLowerCase() === email.toLowerCase());
   if (account) {
@@ -582,9 +587,9 @@ function handleAuthLogin(e) {
   if (found) {
     setCurrentUser({ nombre: found.nombre, email: found.email, role: found.role || 'CLIENTE' });
     closeAuthModal();
-    showToast(`Bienvenido de nuevo, ${found.nombre}`);
+    showToast(`Bienvenido, ${found.nombre}`);
   } else {
-    alert('Credenciales no encontradas.\n\nPuedes usar "⚡ Cliente Demo" para entrar directamente o registrar tu cuenta.');
+    alert('Credenciales no encontradas.\nPuedes entrar con "⚡ Cliente Demo" o crear una cuenta nueva en REGISTRARSE.');
   }
 }
 
@@ -615,7 +620,7 @@ function handleAuthRegister(e) {
 }
 
 // ==========================================
-// CHECKOUT Y CONFIRMACIÓN DE COMPRA
+// CHECKOUT Y CONFIRMACIÓN DE PEDIDO
 // ==========================================
 function proceedToCheckout() {
   const cart = getCart();
@@ -627,7 +632,7 @@ function proceedToCheckout() {
   const user = getCurrentUser();
   if (!user) {
     closeCartDrawer();
-    openAuthModal('Inicia sesión para continuar con la compra');
+    openAuthModal('Inicia sesión para continuar con tu compra');
     return;
   }
 
@@ -780,7 +785,7 @@ function renderReceipt(order) {
 }
 
 // ==========================================
-// NOTIFICACIONES (TOAST)
+// NOTIFICACIONES TOAST Y ACCIONES GLOBALES
 // ==========================================
 function showToast(message) {
   let toast = document.getElementById('bonez-toast');
@@ -801,16 +806,17 @@ function showToast(message) {
   }, 2200);
 }
 
-// Delegación universal para botones con data-action
 document.addEventListener('click', (e) => {
   const target = e.target;
-  if (target.closest('#btn-back-to-store') || target.closest('[data-action="back-to-store"]')) {
-    e.preventDefault();
-    showView('catalog');
+  if (target && target.closest) {
+    if (target.closest('#btn-back-to-store') || target.closest('[data-action="back-to-store"]')) {
+      e.preventDefault();
+      showView('catalog');
+    }
   }
 });
 
-// EXPOSICIÓN GLOBAL DE FUNCIONES A WINDOW (Elimina errores de ámbito)
+// Exposición global
 window.addToCart = addToCart;
 window.removeFromCart = removeFromCart;
 window.changeCartQty = changeCartQty;
