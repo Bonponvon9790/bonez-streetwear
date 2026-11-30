@@ -1,6 +1,6 @@
 /**
  * BoneZ Streetwear - Store Engine
- * Login, Sign-up, Cart System, Native Views & Catalog
+ * Login, Sign-up, Cart Drawer & Counter, Native Views & Catalog
  */
 
 // ==========================================
@@ -29,7 +29,78 @@ let currentUser = JSON.parse(localStorage.getItem('bonez_user')) || null;
 let lastOrder = null;
 
 // ==========================================
-// 2. INICIALIZACIÓN
+// 2. FUNCIONES DE BÚSQUEDA DEL DRAWER Y BACKDROP
+// ==========================================
+function getCartDrawer() {
+  return document.getElementById('cart-drawer') ||
+         document.getElementById('cart-sidebar') ||
+         document.getElementById('cart-panel') ||
+         document.getElementById('cart-modal') ||
+         document.getElementById('cartModal') ||
+         document.getElementById('cart') ||
+         document.querySelector('[data-cart-drawer]') ||
+         document.querySelector('#cart-items-container')?.closest('aside, div.fixed') ||
+         document.querySelector('#cart-items')?.closest('aside, div.fixed') ||
+         document.querySelector('aside');
+}
+
+function getCartBackdrop() {
+  return document.getElementById('cart-backdrop') ||
+         document.getElementById('cart-overlay') ||
+         document.getElementById('backdrop') ||
+         document.querySelector('[data-cart-backdrop]');
+}
+
+// ==========================================
+// 3. APERTURA Y CIERRE DEL CARRITO
+// ==========================================
+function toggleCartDrawer(forceState) {
+  const drawer = getCartDrawer();
+  const backdrop = getCartBackdrop();
+
+  if (!drawer) {
+    console.warn('Contenedor del carrito no encontrado en el DOM');
+    return;
+  }
+
+  const isHidden = drawer.classList.contains('translate-x-full') ||
+                   drawer.classList.contains('hidden') ||
+                   drawer.style.display === 'none' ||
+                   drawer.style.transform.includes('100%');
+
+  const shouldOpen = forceState !== undefined ? forceState : isHidden;
+
+  if (shouldOpen) {
+    // Abrir Carrito
+    drawer.classList.remove('hidden', 'translate-x-full', 'pointer-events-none');
+    drawer.classList.add('translate-x-0');
+    drawer.style.setProperty('display', 'flex', 'important');
+    drawer.style.setProperty('transform', 'translateX(0%)', 'important');
+    drawer.style.setProperty('visibility', 'visible', 'important');
+    drawer.style.setProperty('opacity', '1', 'important');
+
+    if (backdrop) {
+      backdrop.classList.remove('hidden', 'pointer-events-none');
+      backdrop.style.setProperty('display', 'block', 'important');
+      backdrop.style.setProperty('opacity', '1', 'important');
+    }
+
+    renderCartDrawer();
+  } else {
+    // Cerrar Carrito
+    drawer.classList.add('translate-x-full');
+    drawer.classList.remove('translate-x-0');
+    drawer.style.setProperty('transform', 'translateX(100%)', 'important');
+
+    if (backdrop) {
+      backdrop.classList.add('hidden');
+      backdrop.style.setProperty('display', 'none', 'important');
+    }
+  }
+}
+
+// ==========================================
+// 4. INICIALIZACIÓN
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   initUserSession();
@@ -40,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================
-// 3. CARGA DE PRODUCTOS
+// 5. CARGA DE PRODUCTOS
 // ==========================================
 async function fetchProducts() {
   try {
@@ -66,7 +137,7 @@ async function fetchProducts() {
 }
 
 // ==========================================
-// 4. RENDERIZADO DEL CATÁLOGO
+// 6. RENDERIZADO DEL CATÁLOGO
 // ==========================================
 function renderCatalog(items) {
   const container = document.getElementById('products-container') || document.querySelector('.grid');
@@ -113,7 +184,7 @@ function renderCatalog(items) {
 }
 
 // ==========================================
-// 5. CARRITO DE COMPRAS & CONTADOR EN TIEMPO REAL
+// 7. CARRITO DE COMPRAS & BADGE CONTADOR
 // ==========================================
 function getCartTotalCount() {
   if (!Array.isArray(cart)) return 0;
@@ -122,14 +193,11 @@ function getCartTotalCount() {
 
 function renderCartButtonBadge() {
   const totalCount = getCartTotalCount();
-
-  // Buscar todos los posibles botones de carrito en la barra de navegación
   const cartButtons = document.querySelectorAll('#cart-btn, #cart-button, #btn-cart, [data-cart-button]');
 
   cartButtons.forEach(btn => {
     btn.style.position = 'relative';
 
-    // Asegurar que el SVG de la bolsa no se pierda
     if (!btn.querySelector('svg')) {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'w-6 h-6 inline-block text-white');
@@ -140,7 +208,6 @@ function renderCartButtonBadge() {
       btn.prepend(svg);
     }
 
-    // Buscar o inyectar la insignia numérica flotante
     let badge = btn.querySelector('#cart-count, #cart-counter-badge, .cart-badge, .cart-count') || document.getElementById('cart-count') || document.getElementById('cart-counter-badge');
 
     if (!badge) {
@@ -150,7 +217,6 @@ function renderCartButtonBadge() {
       btn.appendChild(badge);
     }
 
-    // Actualizar texto y visibilidad
     badge.textContent = totalCount;
     if (totalCount > 0) {
       badge.classList.remove('hidden');
@@ -163,8 +229,7 @@ function renderCartButtonBadge() {
     }
   });
 
-  // Actualizar también cualquier otro contador estático en la interfaz
-  document.querySelectorAll('#cart-count, #cart-counter, .cart-count, .cart-counter, #cart-items-count, #drawer-cart-count').forEach(el => {
+  document.querySelectorAll('#cart-count, #cart-counter, .cart-count, #cart-items-count, #drawer-cart-count').forEach(el => {
     el.textContent = totalCount;
     if (totalCount > 0) el.classList.remove('hidden');
   });
@@ -173,7 +238,6 @@ function renderCartButtonBadge() {
 function addToCart(productId) {
   if (productId === undefined || productId === null) return;
 
-  // Búsqueda flexible (evita errores entre string y number)
   const prod = products.find(p => String(p.id) === String(productId));
   if (!prod) {
     showToast('Producto no encontrado.', 'error');
@@ -187,7 +251,7 @@ function addToCart(productId) {
     const existing = cart[existingIndex];
     const currentQty = parseInt(existing.quantity, 10) || 1;
     if (currentQty >= currentStock) {
-      showToast(`Límite de stock alcanzado (${currentStock} piezas).`, 'error');
+      showToast(`Stock máximo alcanzado (${currentStock} piezas).`, 'error');
       return;
     }
     existing.quantity = currentQty + 1;
@@ -248,32 +312,6 @@ function saveCart() {
   localStorage.setItem('bonez_cart', JSON.stringify(cart));
 }
 
-function toggleCartDrawer(forceState) {
-  const drawer = document.getElementById('cart-drawer') || document.getElementById('cart-sidebar');
-  const backdrop = document.getElementById('cart-backdrop');
-  if (!drawer) return;
-
-  const isClosed = drawer.classList.contains('translate-x-full') || drawer.style.transform.includes('100%');
-  const shouldOpen = forceState !== undefined ? forceState : isClosed;
-
-  if (shouldOpen) {
-    drawer.classList.remove('translate-x-full');
-    drawer.style.setProperty('transform', 'translateX(0%)', 'important');
-    if (backdrop) {
-      backdrop.classList.remove('hidden');
-      backdrop.style.display = 'block';
-    }
-    renderCartDrawer();
-  } else {
-    drawer.classList.add('translate-x-full');
-    drawer.style.setProperty('transform', 'translateX(100%)', 'important');
-    if (backdrop) {
-      backdrop.classList.add('hidden');
-      backdrop.style.display = 'none';
-    }
-  }
-}
-
 function renderCartDrawer() {
   const container = document.getElementById('cart-items-container') || document.getElementById('cart-items');
   const totalEl = document.getElementById('cart-total-price') || document.getElementById('cart-total');
@@ -318,7 +356,7 @@ function renderCartDrawer() {
 }
 
 // ==========================================
-// 6. CONTROL DE ACCESO & CHECKOUT
+// 8. CONTROL DE ACCESO & CHECKOUT
 // ==========================================
 function handleProceedToCheckout() {
   if (cart.length === 0) {
@@ -326,7 +364,6 @@ function handleProceedToCheckout() {
     return;
   }
 
-  // BLOQUEO ESTRICTO DE COMPRA SIN CUENTA
   if (!currentUser) {
     showToast('Debes iniciar sesión o registrarte para continuar al pago.', 'info');
     toggleCartDrawer(false);
@@ -430,7 +467,7 @@ function renderReceiptView(order) {
 }
 
 // ==========================================
-// 7. SISTEMA DE LOGIN Y REGISTRO (SIGN UP)
+// 9. SISTEMA DE LOGIN Y REGISTRO (SIGN UP)
 // ==========================================
 function setupAuthModalDOM() {
   let modal = document.getElementById('auth-modal');
@@ -655,7 +692,7 @@ function initUserSession() {
 }
 
 // ==========================================
-// 8. CONTROL DE VISTAS (NATIVE VIEWS)
+// 10. CONTROL DE VISTAS (NATIVE VIEWS)
 // ==========================================
 function showView(viewName) {
   const catalogView = document.getElementById('view-catalog') || document.querySelector('main');
@@ -718,7 +755,7 @@ function renderOrdersList() {
 }
 
 // ==========================================
-// 9. FILTROS Y BÚSQUEDA
+// 11. FILTROS Y BÚSQUEDA
 // ==========================================
 function filterProducts() {
   const searchInput = document.getElementById('search-input');
@@ -743,7 +780,7 @@ function filterProducts() {
 }
 
 // ==========================================
-// 10. MODAL DE DETALLE DE PRODUCTO
+// 12. MODAL DE DETALLE DE PRODUCTO
 // ==========================================
 function openProductModal(productId) {
   const p = products.find(prod => String(prod.id) === String(productId));
@@ -785,35 +822,45 @@ function openProductModal(productId) {
 }
 
 // ==========================================
-// 11. EVENT LISTENERS Y NOTIFICACIONES
+// 13. DELEGACIÓN DE EVENTOS GLOBAL
 // ==========================================
 function setupEventListeners() {
-  // Abrir carrito
-  document.querySelectorAll('#cart-btn, #cart-button, #btn-cart, [data-cart-button]').forEach(btn => {
-    btn.onclick = (e) => {
+  document.addEventListener('click', (e) => {
+    // 1. Cerrar carrito con botón de cierre
+    const closeBtn = e.target.closest('#close-cart, #close-cart-btn, #cart-close, [data-close-cart]');
+    if (closeBtn) {
       e.preventDefault();
-      toggleCartDrawer(true);
-    };
-  });
+      e.stopPropagation();
+      toggleCartDrawer(false);
+      return;
+    }
 
-  // Cerrar carrito
-  document.querySelectorAll('#close-cart, #close-cart-btn, #cart-close, [data-close-cart]').forEach(btn => {
-    btn.onclick = (e) => {
+    // 2. Cerrar carrito con clic en el backdrop
+    const backdrop = getCartBackdrop();
+    if (backdrop && (e.target === backdrop || e.target.id === 'cart-backdrop')) {
       e.preventDefault();
       toggleCartDrawer(false);
-    };
+      return;
+    }
+
+    // 3. Abrir carrito (detecta botón, SVG, contador o contenedor)
+    const cartBtn = e.target.closest('#cart-btn, #cart-button, #btn-cart, #open-cart, [data-cart-button]');
+    const drawer = getCartDrawer();
+    if (cartBtn && (!drawer || !drawer.contains(cartBtn))) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleCartDrawer(true);
+      return;
+    }
   });
 
-  const cartBackdrop = document.getElementById('cart-backdrop');
-  if (cartBackdrop) cartBackdrop.onclick = () => toggleCartDrawer(false);
-
-  // Proceder a checkout
+  // Botón de Checkout dentro del carrito
   const checkoutProceedBtn = document.getElementById('proceed-checkout-btn') || document.getElementById('checkout-btn');
   if (checkoutProceedBtn) {
     checkoutProceedBtn.onclick = handleProceedToCheckout;
   }
 
-  // Confirmar compra
+  // Botón de confirmar compra en Checkout
   const confirmOrderBtn = document.getElementById('btn-confirm-order');
   if (confirmOrderBtn) confirmOrderBtn.onclick = confirmOrder;
 
@@ -826,7 +873,7 @@ function setupEventListeners() {
   if (catFilter) catFilter.onchange = filterProducts;
   if (sortFilter) sortFilter.onchange = filterProducts;
 
-  // Cerrar con Escape
+  // Cerrar modales con Escape
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       toggleCartDrawer(false);
@@ -873,7 +920,10 @@ window.showView = showView;
 window.addToCart = addToCart;
 window.updateCartQuantity = updateCartQuantity;
 window.removeFromCart = removeFromCart;
+window.toggleCart = toggleCartDrawer;
 window.toggleCartDrawer = toggleCartDrawer;
+window.openCart = () => toggleCartDrawer(true);
+window.closeCart = () => toggleCartDrawer(false);
 window.openAuthModal = openAuthModal;
 window.closeAuthModal = closeAuthModal;
 window.switchAuthTab = switchAuthTab;
