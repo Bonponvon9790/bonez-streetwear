@@ -1,6 +1,6 @@
 /**
  * BoneZ Streetwear - Store Engine
- * Login, Sign-up, Cart Drawer & Counter, Native Views & Universal Checkout Trigger
+ * Login, Sign-up, Cart Drawer & Counter, Native Views & Universal Checkout/Order Confirmation
  */
 
 // ==========================================
@@ -20,7 +20,7 @@ const DEFAULT_PRODUCTS = [
   { id: 9, nombre: "RIBCAGE TACTICAL CARGO PANTS", categoria: "Pantalones", precio: 140.00, stock: 22, descripcion: "Pantalones cargo de alta durabilidad con 6 bolsillos y correas ajustables.", imagen: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80" },
   { id: 10, nombre: "SKULL EMBROIDERED BEANIE", categoria: "Accesorios", precio: 35.00, stock: 14, descripcion: "Gorro tejido de canalé con bordado frontal de alta densidad.", imagen: "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=600&q=80" },
   { id: 11, nombre: "CYBER SKELETON BALACLAVA", categoria: "Accesorios", precio: 45.00, stock: 8, descripcion: "Pasamontañas técnico transpirable con detalles reflectantes góticos.", imagen: "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80" },
-  { id: 12, label: "belt", nombre: "FEMUR BONE INDUSTRIAL BELT", categoria: "Accesorios", precio: 40.00, stock: 11, descripcion: "Cinturón de lona táctica de 140cm con hebilla de liberación rápida grabada.", imagen: "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=600&q=80" }
+  { id: 12, nombre: "FEMUR BONE INDUSTRIAL BELT", categoria: "Accesorios", precio: 40.00, stock: 11, descripcion: "Cinturón de lona táctica de 140cm con hebilla de liberación rápida grabada.", imagen: "https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=600&q=80" }
 ];
 
 let products = [...DEFAULT_PRODUCTS];
@@ -29,7 +29,7 @@ let currentUser = JSON.parse(localStorage.getItem('bonez_user')) || null;
 let lastOrder = null;
 
 // ==========================================
-// 2. UTILIDADES DOM DEL CARRITO
+// 2. SELECTORES DE ELEMENTOS PRINCIPALES
 // ==========================================
 function getCartDrawer() {
   return document.getElementById('cart-drawer') ||
@@ -49,6 +49,35 @@ function getCartBackdrop() {
          document.querySelector('[data-cart-backdrop]');
 }
 
+function getCatalogView() {
+  return document.getElementById('view-catalog') ||
+         document.getElementById('catalog-view') ||
+         document.getElementById('products-container')?.closest('section, main') ||
+         document.querySelector('main');
+}
+
+function getCheckoutView() {
+  return document.getElementById('view-checkout') ||
+         document.getElementById('checkout-view') ||
+         document.querySelector('[data-view="checkout"]');
+}
+
+function getReceiptView() {
+  return document.getElementById('view-receipt') ||
+         document.getElementById('receipt-view') ||
+         document.getElementById('view-invoice') ||
+         document.querySelector('[data-view="receipt"]');
+}
+
+function getOrdersView() {
+  return document.getElementById('view-orders') ||
+         document.getElementById('orders-view') ||
+         document.querySelector('[data-view="orders"]');
+}
+
+// ==========================================
+// 3. APERTURA Y CIERRE DEL CARRITO
+// ==========================================
 function toggleCartDrawer(forceState) {
   const drawer = getCartDrawer();
   const backdrop = getCartBackdrop();
@@ -89,7 +118,7 @@ function toggleCartDrawer(forceState) {
 }
 
 // ==========================================
-// 3. INICIALIZACIÓN
+// 4. INICIALIZACIÓN
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   initUserSession();
@@ -100,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================
-// 4. CARGA DE PRODUCTOS
+// 5. CARGA DE PRODUCTOS
 // ==========================================
 async function fetchProducts() {
   try {
@@ -126,7 +155,7 @@ async function fetchProducts() {
 }
 
 // ==========================================
-// 5. RENDERIZADO DEL CATÁLOGO
+// 6. RENDERIZADO DEL CATÁLOGO
 // ==========================================
 function renderCatalog(items) {
   const container = document.getElementById('products-container') || document.querySelector('.grid');
@@ -173,7 +202,7 @@ function renderCatalog(items) {
 }
 
 // ==========================================
-// 6. CARRITO DE COMPRAS & CONTADOR EN TIEMPO REAL
+// 7. CARRITO DE COMPRAS & CONTADOR
 // ==========================================
 function getCartTotalCount() {
   if (!Array.isArray(cart)) return 0;
@@ -345,7 +374,7 @@ function renderCartDrawer() {
 }
 
 // ==========================================
-// 7. CHECKOUT & VISTA DE PAGO NATIVA
+// 8. CHECKOUT Y CONFIRMACIÓN DE COMPRA
 // ==========================================
 function handleProceedToCheckout() {
   if (!Array.isArray(cart) || cart.length === 0) {
@@ -353,7 +382,7 @@ function handleProceedToCheckout() {
     return;
   }
 
-  // VALIDACIÓN ESTRICTA DE CUENTA
+  // OBLIGATORIO: INICIAR SESIÓN O REGISTRARSE
   if (!currentUser) {
     showToast('Debes iniciar sesión o registrarte para continuar al pago.', 'info');
     toggleCartDrawer(false);
@@ -367,7 +396,7 @@ function handleProceedToCheckout() {
 }
 
 function renderCheckoutView() {
-  const checkoutContainer = document.getElementById('view-checkout') || document.getElementById('checkout-view');
+  const checkoutContainer = getCheckoutView();
   if (!checkoutContainer) return;
 
   const subtotal = cart.reduce((sum, item) => sum + ((parseFloat(item.precio) || 0) * (parseInt(item.quantity, 10) || 1)), 0);
@@ -392,78 +421,130 @@ function renderCheckoutView() {
   const totalEl = document.getElementById('checkout-total') || document.getElementById('checkout-final-total');
   if (subtotalEl) subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
   if (totalEl) totalEl.textContent = `$${subtotal.toFixed(2)}`;
+
+  // Enlazar listeners directamente en los botones de Checkout
+  attachCheckoutButtonListeners();
+}
+
+function attachCheckoutButtonListeners() {
+  const checkoutView = getCheckoutView();
+  if (!checkoutView) return;
+
+  // Detectar cualquier botón de confirmación en la vista de Checkout
+  const buttons = checkoutView.querySelectorAll('button, a[role="button"]');
+  buttons.forEach(btn => {
+    const text = btn.textContent.toLowerCase();
+    const id = (btn.id || '').toLowerCase();
+
+    if (
+      id.includes('confirm') || id.includes('order') ||
+      text.includes('confirmar') || text.includes('finalizar') || text.includes('completar') || text.includes('comprar')
+    ) {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        confirmOrder();
+      };
+    }
+  });
 }
 
 function confirmOrder() {
   if (!currentUser) {
-    showToast('Sesión no válida. Inicia sesión.', 'error');
+    showToast('Sesión no válida. Inicia sesión para confirmar tu compra.', 'error');
     openAuthModal('login');
     return;
   }
 
-  if (cart.length === 0) {
-    showToast('No hay artículos en el carrito', 'error');
+  if (!Array.isArray(cart) || cart.length === 0) {
+    showToast('No hay artículos en el carrito para procesar.', 'error');
+    showView('catalog');
     return;
   }
 
-  const subtotal = cart.reduce((sum, item) => sum + (item.precio * item.quantity), 0);
+  const subtotal = cart.reduce((sum, item) => sum + ((parseFloat(item.precio) || 0) * (parseInt(item.quantity, 10) || 1)), 0);
   const orderNumber = 'BNZ-' + Math.floor(100000 + Math.random() * 900000);
+  const orderDate = new Date().toLocaleDateString('es-ES', { 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric', 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
 
   lastOrder = {
     orderNumber,
-    date: new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-    customer: currentUser.nombre || currentUser.email,
-    customerEmail: currentUser.email,
+    date: orderDate,
+    customer: currentUser.nombre || currentUser.email || 'Cliente BoneZ',
+    customerEmail: currentUser.email || '',
     items: [...cart],
     total: subtotal
   };
 
-  const existingOrders = JSON.parse(localStorage.getItem('bonez_orders') || '[]');
-  existingOrders.unshift(lastOrder);
-  localStorage.setItem('bonez_orders', JSON.stringify(existingOrders));
+  // Guardar en el historial de pedidos
+  try {
+    const existingOrders = JSON.parse(localStorage.getItem('bonez_orders') || '[]');
+    existingOrders.unshift(lastOrder);
+    localStorage.setItem('bonez_orders', JSON.stringify(existingOrders));
+  } catch (err) {
+    console.error('Error guardando en historial:', err);
+  }
 
+  // Vaciar carrito
   cart = [];
   saveCart();
   renderCartButtonBadge();
+  renderCartDrawer();
 
+  // Mostrar el recibo
   renderReceiptView(lastOrder);
   showView('receipt');
   showToast('¡Compra confirmada con éxito!', 'success');
 }
 
 function renderReceiptView(order) {
-  const receiptContainer = document.getElementById('view-receipt') || document.getElementById('receipt-view');
+  const receiptContainer = getReceiptView();
   if (!receiptContainer) return;
 
-  const orderIdEl = document.getElementById('receipt-order-id');
-  const orderDateEl = document.getElementById('receipt-date');
-  const customerEl = document.getElementById('receipt-customer');
-  const itemsContainer = document.getElementById('receipt-items');
-  const totalEl = document.getElementById('receipt-total');
+  document.querySelectorAll('#receipt-order-id, #receipt-order-number, #receipt-id, .receipt-order-id').forEach(el => {
+    el.textContent = `#${order.orderNumber}`;
+  });
 
-  if (orderIdEl) orderIdEl.textContent = `#${order.orderNumber}`;
-  if (orderDateEl) orderDateEl.textContent = order.date;
-  if (customerEl) customerEl.textContent = `${order.customer} (${order.customerEmail})`;
-  if (totalEl) totalEl.textContent = `$${order.total.toFixed(2)} USD`;
+  document.querySelectorAll('#receipt-date, #receipt-order-date, .receipt-date').forEach(el => {
+    el.textContent = order.date;
+  });
 
+  document.querySelectorAll('#receipt-customer, #receipt-customer-name, .receipt-customer').forEach(el => {
+    el.textContent = order.customer;
+  });
+
+  document.querySelectorAll('#receipt-customer-email, #receipt-email, .receipt-email').forEach(el => {
+    el.textContent = order.customerEmail;
+  });
+
+  document.querySelectorAll('#receipt-total, #receipt-final-total, .receipt-total').forEach(el => {
+    el.textContent = `$${order.total.toFixed(2)} USD`;
+  });
+
+  const itemsContainer = document.getElementById('receipt-items') || document.getElementById('receipt-items-list') || receiptContainer.querySelector('.receipt-items');
   if (itemsContainer) {
     itemsContainer.innerHTML = order.items.map(i => `
-      <div class="flex justify-between py-2 border-b border-zinc-200 text-zinc-800 text-sm">
+      <div class="flex justify-between py-2 border-b border-zinc-200 text-zinc-900 text-sm">
         <span>${i.quantity}x ${escapeHTML(i.nombre)}</span>
-        <span class="font-bold">$${(i.precio * i.quantity).toFixed(2)}</span>
+        <span class="font-bold">$${((parseFloat(i.precio) || 0) * (parseInt(i.quantity, 10) || 1)).toFixed(2)}</span>
       </div>
     `).join('');
   }
 }
 
 // ==========================================
-// 8. CONTROL DE VISTAS (NATIVE VIEWS)
+// 9. CONTROL DE VISTAS (NATIVE VIEWS)
 // ==========================================
 function showView(viewName) {
-  const catalogView = document.getElementById('view-catalog') || document.getElementById('catalog-view') || document.getElementById('products-container')?.closest('section');
-  const checkoutView = document.getElementById('view-checkout') || document.getElementById('checkout-view');
-  const receiptView = document.getElementById('view-receipt') || document.getElementById('receipt-view');
-  const ordersView = document.getElementById('view-orders') || document.getElementById('orders-view');
+  const catalogView = getCatalogView();
+  const checkoutView = getCheckoutView();
+  const receiptView = getReceiptView();
+  const ordersView = getOrdersView();
 
   const views = {
     catalog: catalogView,
@@ -490,7 +571,7 @@ function showView(viewName) {
 }
 
 function renderOrdersList() {
-  const container = document.getElementById('orders-list-container');
+  const container = document.getElementById('orders-list-container') || document.getElementById('orders-container');
   if (!container) return;
 
   const orders = JSON.parse(localStorage.getItem('bonez_orders') || '[]');
@@ -529,7 +610,7 @@ function renderOrdersList() {
 }
 
 // ==========================================
-// 9. SISTEMA DE LOGIN Y SIGN UP
+// 10. SISTEMA DE LOGIN Y SIGN UP
 // ==========================================
 function setupAuthModalDOM() {
   let modal = document.getElementById('auth-modal');
@@ -758,7 +839,7 @@ function initUserSession() {
 }
 
 // ==========================================
-// 10. MODAL DE DETALLE DE PRODUCTO
+// 11. MODAL DETALLE DE PRODUCTO
 // ==========================================
 function openProductModal(productId) {
   const p = products.find(prod => String(prod.id) === String(productId));
@@ -800,7 +881,7 @@ function openProductModal(productId) {
 }
 
 // ==========================================
-// 11. FILTROS Y BÚSQUEDA
+// 12. FILTROS Y BÚSQUEDA
 // ==========================================
 function filterProducts() {
   const searchInput = document.getElementById('search-input');
@@ -825,11 +906,22 @@ function filterProducts() {
 }
 
 // ==========================================
-// 12. GESTIÓN GLOBAL DE EVENTOS (DELEGACIÓN DIRECTA)
+// 13. DELEGACIÓN GLOBAL DE EVENTOS
 // ==========================================
 function setupEventListeners() {
+  // 1. Interceptar envío de formularios dentro de Checkout
+  document.addEventListener('submit', (e) => {
+    const checkoutView = getCheckoutView();
+    if (checkoutView && checkoutView.contains(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      confirmOrder();
+    }
+  });
+
+  // 2. Delegación de Clics Global
   document.addEventListener('click', (e) => {
-    // 1. Botón de Cerrar Carrito (✕)
+    // Cerrar Carrito
     const closeBtn = e.target.closest('#close-cart, #close-cart-btn, #cart-close, [data-close-cart]');
     if (closeBtn) {
       e.preventDefault();
@@ -838,7 +930,7 @@ function setupEventListeners() {
       return;
     }
 
-    // 2. Clic en Backdrop oscuro del Carrito
+    // Backdrop Carrito
     const backdrop = getCartBackdrop();
     if (backdrop && (e.target === backdrop || e.target.id === 'cart-backdrop')) {
       e.preventDefault();
@@ -846,41 +938,62 @@ function setupEventListeners() {
       return;
     }
 
-    // 3. Botón de PAGAR AHORA / PROCEDER A CHECKOUT (Detección por ID, Atributo o Texto)
+    // Proceder al Checkout desde el Carrito
     const drawer = getCartDrawer();
-    const isCheckoutBtn = e.target.closest('#proceed-checkout-btn, #checkout-btn, #btn-checkout, #checkout-button, #btn-pay, #pay-now, [data-checkout], [data-action="checkout"]') ||
+    const isCheckoutProceedBtn = e.target.closest('#proceed-checkout-btn, #checkout-btn, #btn-checkout, #checkout-button, #btn-pay, #pay-now, [data-checkout]') ||
       (e.target.closest('button, a') && (
         e.target.closest('button, a').textContent.toLowerCase().includes('pagar') ||
         e.target.closest('button, a').textContent.toLowerCase().includes('checkout') ||
-        e.target.closest('button, a').textContent.toLowerCase().includes('tramitar') ||
-        e.target.closest('button, a').textContent.toLowerCase().includes('continuar al pago')
+        e.target.closest('button, a').textContent.toLowerCase().includes('tramitar')
       ) && drawer && drawer.contains(e.target.closest('button, a')));
 
-    if (isCheckoutBtn) {
+    if (isCheckoutProceedBtn) {
       e.preventDefault();
       e.stopPropagation();
       handleProceedToCheckout();
       return;
     }
 
-    // 4. Botón de CONFIRMAR COMPRA en Checkout
-    const confirmBtn = e.target.closest('#btn-confirm-order, #confirm-order-btn, [data-confirm-order]');
-    if (confirmBtn) {
+    // Confirmar Compra en Pantalla de Checkout
+    const checkoutView = getCheckoutView();
+    const isConfirmOrderBtn = e.target.closest('#btn-confirm-order, #confirm-order-btn, #confirm-order, #btn-confirm, #confirm-btn, [data-confirm-order]') ||
+      (e.target.closest('button, a') && (
+        e.target.closest('button, a').textContent.toLowerCase().includes('confirmar') ||
+        e.target.closest('button, a').textContent.toLowerCase().includes('finalizar') ||
+        e.target.closest('button, a').textContent.toLowerCase().includes('completar compra')
+      ) && (!checkoutView || checkoutView.contains(e.target.closest('button, a'))));
+
+    if (isConfirmOrderBtn) {
       e.preventDefault();
       e.stopPropagation();
       confirmOrder();
       return;
     }
 
-    // 5. Botones de VOLVER AL CATÁLOGO
-    const backBtn = e.target.closest('#btn-back-catalog, [data-back-catalog]');
-    if (backBtn) {
+    // Imprimir Recibo
+    const isPrintBtn = e.target.closest('#btn-print-receipt, #print-receipt, [data-print-receipt]') ||
+      (e.target.closest('button, a') && e.target.closest('button, a').textContent.toLowerCase().includes('imprimir'));
+
+    if (isPrintBtn) {
+      e.preventDefault();
+      window.print();
+      return;
+    }
+
+    // Volver a la Tienda / Catálogo
+    const isBackStoreBtn = e.target.closest('#btn-back-catalog, #btn-back-store, #back-to-store, [data-back-catalog], [data-back-store]') ||
+      (e.target.closest('button, a') && (
+        e.target.closest('button, a').textContent.toLowerCase().includes('volver a la tienda') ||
+        e.target.closest('button, a').textContent.toLowerCase().includes('seguir comprando')
+      ));
+
+    if (isBackStoreBtn) {
       e.preventDefault();
       showView('catalog');
       return;
     }
 
-    // 6. Botón de Abrir Carrito (SVG, Badge o contenedor)
+    // Abrir Carrito
     const cartBtn = e.target.closest('#cart-btn, #cart-button, #btn-cart, #open-cart, [data-cart-button]');
     if (cartBtn && (!drawer || !drawer.contains(cartBtn))) {
       e.preventDefault();
@@ -899,7 +1012,7 @@ function setupEventListeners() {
   if (catFilter) catFilter.onchange = filterProducts;
   if (sortFilter) sortFilter.onchange = filterProducts;
 
-  // Escape para cerrar ventanas
+  // Escape
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       toggleCartDrawer(false);
@@ -942,7 +1055,7 @@ function escapeHTML(str) {
 }
 
 // ==========================================
-// 13. ALIAS GLOBALES EN WINDOW
+// 14. EXPOSICIÓN GLOBAL EN WINDOW
 // ==========================================
 window.showView = showView;
 window.addToCart = addToCart;
@@ -963,4 +1076,6 @@ window.goToCheckout = handleProceedToCheckout;
 window.checkout = handleProceedToCheckout;
 window.payNow = handleProceedToCheckout;
 window.confirmOrder = confirmOrder;
+window.confirmPurchase = confirmOrder;
+window.submitOrder = confirmOrder;
 window.openProductModal = openProductModal;
