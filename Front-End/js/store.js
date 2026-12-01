@@ -335,7 +335,6 @@ function findLoginButtons() {
 }
 
 function initUserSession() {
-  // Limpiar badges existentes para evitar duplicados
   $$('.bonez-user-badge').forEach(b => b.remove());
 
   const loginBtns = findLoginButtons();
@@ -434,8 +433,8 @@ function setupAuthModal() {
         <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
         <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Entrar</button>
         <div class="pt-4 border-t border-zinc-800 grid grid-cols-2 gap-2">
-          <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">🔑 Admin</button>
-          <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold rounded border border-zinc-700">👤 Cliente</button>
+          <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-400 rounded-lg border border-zinc-700 transition flex items-center justify-center gap-1.5">🔑 Admin</button>
+          <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-sky-400 rounded-lg border border-zinc-700 transition flex items-center justify-center gap-1.5">👤 Cliente</button>
         </div>
       </form>
 
@@ -476,10 +475,26 @@ function switchAuthTab(tab) {
   if (tabReg) tabReg.className = `text-sm font-black uppercase pb-2 border-b-2 ${!isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400'}`;
 }
 
+// INICIO RÁPIDO: Llenar campos e iniciar sesión automáticamente
 function quickFill(e, p) {
-  const emailInput = $('#login-email'), passInput = $('#login-password');
-  if (emailInput) emailInput.value = e;
-  if (passInput) passInput.value = p;
+  let email = e;
+  let pass = p;
+
+  if (!pass || String(e).toLowerCase().includes('admin')) {
+    email = 'admin@bonez.com';
+    pass = 'admin123';
+  } else if (!pass || String(e).toLowerCase().includes('cliente')) {
+    email = 'cliente@bonez.com';
+    pass = 'cliente123';
+  }
+
+  const emailInput = $('#login-email') || $('input[type="email"]');
+  const passInput = $('#login-password') || $('input[type="password"]');
+  if (emailInput) emailInput.value = email;
+  if (passInput) passInput.value = pass;
+
+  // Ejecutar login de forma inmediata
+  handleAuthSubmit(null, 'login');
 }
 
 function handleAuthSubmit(e, type) {
@@ -490,6 +505,9 @@ function handleAuthSubmit(e, type) {
   if (type === 'login') {
     const email = ($('#login-email')?.value || '').trim().toLowerCase();
     const pass = $('#login-password')?.value || '';
+
+    if (!email || !pass) return showToast('Completa los datos de acceso', 'error');
+
     const matched = users.find(u => (u.email || '').toLowerCase() === email && u.password === pass);
     if (matched) return authSuccess({ nombre: matched.nombre, email: matched.email, role: matched.role || 'CLIENTE' });
     if (email === 'admin@bonez.com' && pass === 'admin123') return authSuccess({ nombre: 'Admin BoneZ', email, role: 'ADMIN' });
@@ -599,6 +617,18 @@ function setupEvents() {
     const id = (btn.id || '').toLowerCase();
     const txt = (btn.textContent || '').trim().toLowerCase();
     const href = (btn.getAttribute('href') || '').toLowerCase();
+
+    // Detección directa de clics en botones de Admin / Cliente
+    if (txt.includes('admin') && (btn.closest('#auth-modal') || id.includes('admin'))) {
+      e.preventDefault();
+      quickFill('admin@bonez.com', 'admin123');
+      return;
+    }
+    if (txt.includes('cliente') && (btn.closest('#auth-modal') || id.includes('cliente'))) {
+      e.preventDefault();
+      quickFill('cliente@bonez.com', 'cliente123');
+      return;
+    }
 
     // A. Abrir Modal de Ingresar
     if (id === 'login-btn' || id === 'btn-login' || txt === 'ingresar' || txt === 'login' || href.includes('login')) {
