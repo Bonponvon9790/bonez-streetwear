@@ -1,9 +1,11 @@
 /**
- * BoneZ Streetwear - Store Engine v3.5 (Optimized & Compact)
- * Full Features: Session Badge, Auth/Register, Cart Drawer & Admin Product Management
+ * BoneZ Streetwear - Store Engine v3.6
+ * Smart Dropdowns (Categories & Sort), Session Badge, Auth/Register, Cart Drawer & Admin CRUD
  */
 
+// ==========================================
 // 1. UTILIDADES Y ESTADO GLOBAL
+// ==========================================
 const API_URL = 'https://bonez-streetwear.onrender.com/api';
 const $ = (s, ctx = document) => ctx.querySelector(s);
 const $$ = (s, ctx = document) => [...ctx.querySelectorAll(s)];
@@ -34,7 +36,12 @@ let products = storage('bonez_products') || [...DEFAULT_PRODUCTS];
 let cart = storage('bonez_cart') || [];
 let currentUser = storage('bonez_user') || null;
 
+let activeCategory = 'all';
+let activeSort = 'default';
+
+// ==========================================
 // 2. INICIALIZACIÓN
+// ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   seedUsers();
   initUserSession();
@@ -77,7 +84,9 @@ async function fetchProducts() {
   } catch {}
 }
 
-// 3. CATÁLOGO
+// ==========================================
+// 3. CATÁLOGO, FILTROS INTELIGENTES Y ORDEN
+// ==========================================
 function renderCatalog(items) {
   const container = $('#products-container') || $('#products-grid') || $('.grid');
   if (!container) return;
@@ -113,7 +122,85 @@ function renderCatalog(items) {
     </div>`).join('');
 }
 
-// 4. CARRITO
+// Búsqueda de los menús desplegables
+function getCategorySelect() {
+  return $('#category-filter') || $('#category-select') || $('#categoria-filter') || $('#categoria') ||
+         $$('select').find(s => {
+           const id = (s.id || '').toLowerCase(), n = (s.name || '').toLowerCase();
+           return id.includes('cat') || n.includes('cat') || Array.from(s.options).some(o => o.text.toLowerCase().includes('categor') || o.value.toLowerCase().includes('pantalon') || o.value.toLowerCase().includes('hoodie'));
+         });
+}
+
+function getSortSelect() {
+  return $('#sort-filter') || $('#sort-select') || $('#sort-price') || $('#ordenar') || $('#orden') ||
+         $$('select').find(s => {
+           const id = (s.id || '').toLowerCase(), n = (s.name || '').toLowerCase();
+           return id.includes('sort') || n.includes('sort') || id.includes('order') || id.includes('orden') || Array.from(s.options).some(o => o.text.toLowerCase().includes('precio') || o.value.includes('price') || o.value.includes('asc'));
+         });
+}
+
+// Comparador flexible de categorías
+function matchCategory(prodCat, prodName, selectedCat) {
+  if (!selectedCat || selectedCat === 'all' || selectedCat === 'todos' || selectedCat === '') return true;
+  const pCat = (prodCat || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const pName = (prodName || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const sel = (selectedCat || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  if (sel === 'all' || sel === 'todos' || sel === '') return true;
+  if (pCat === sel || pCat.includes(sel) || sel.includes(pCat)) return true;
+
+  if ((sel.includes('hoodie') || sel.includes('sudadera') || sel.includes('buzo')) &&
+      (pCat.includes('sudadera') || pCat.includes('hoodie') || pName.includes('hoodie'))) return true;
+
+  if ((sel.includes('camiseta') || sel.includes('tee') || sel.includes('remera') || sel.includes('playera')) &&
+      (pCat.includes('camiseta') || pCat.includes('tee') || pName.includes('tee'))) return true;
+
+  if ((sel.includes('pantalon') || sel.includes('jean') || sel.includes('cargo') || sel.includes('denim')) &&
+      (pCat.includes('pantalon') || pCat.includes('jean') || pCat.includes('cargo') || pName.includes('pant') || pName.includes('jean'))) return true;
+
+  if ((sel.includes('accesorio') || sel.includes('gorro') || sel.includes('beanie') || sel.includes('belt') || sel.includes('cinturon')) &&
+      (pCat.includes('accesorio') || pName.includes('beanie') || pName.includes('belt') || pName.includes('balaclava') || pName.includes('hat'))) return true;
+
+  return false;
+}
+
+// Ordenamiento flexible
+function applySort(items, sortVal) {
+  const s = String(sortVal || '').toLowerCase();
+  if (s.includes('asc') || s.includes('menor') || s.includes('low') || s === 'price-low') {
+    items.sort((a, b) => Number(a.precio) - Number(b.precio));
+  } else if (s.includes('desc') || s.includes('mayor') || s.includes('high') || s === 'price-high') {
+    items.sort((a, b) => Number(b.precio) - Number(a.precio));
+  } else if (s.includes('name') || s.includes('a-z') || s.includes('alfa') || s.includes('nombre')) {
+    items.sort((a, b) => a.nombre.localeCompare(b.nombre));
+  } else if (s.includes('z-a')) {
+    items.sort((a, b) => b.nombre.localeCompare(a.nombre));
+  }
+}
+
+// Función principal de filtrado
+function filterProducts() {
+  const catSelect = getCategorySelect();
+  const sortSelect = getSortSelect();
+  const searchInput = $('#search-input') || $('#search') || $('input[type="search"]') || $('input[placeholder*="buscar" i]');
+
+  const selectedCategory = catSelect ? catSelect.value : activeCategory;
+  const selectedSort = sortSelect ? sortSelect.value : activeSort;
+  const q = (searchInput ? searchInput.value : '').toLowerCase().trim();
+
+  let res = products.filter(p => {
+    const matchesQuery = !q || p.nombre.toLowerCase().includes(q) || (p.descripcion && p.descripcion.toLowerCase().includes(q)) || p.categoria.toLowerCase().includes(q);
+    const matchesCat = matchCategory(p.categoria, p.nombre, selectedCategory);
+    return matchesQuery && matchesCat;
+  });
+
+  applySort(res, selectedSort);
+  renderCatalog(res);
+}
+
+// ==========================================
+// 4. CARRITO DE COMPRAS
+// ==========================================
 const getDrawer = () => $('#cart-drawer') || $('#cart-sidebar') || $('aside');
 const getBackdrop = () => $('#cart-backdrop') || $('#backdrop');
 
@@ -208,7 +295,9 @@ function renderCartDrawer() {
     </div>`).join('');
 }
 
+// ==========================================
 // 5. CONTROL DE VISTAS Y CHECKOUT
+// ==========================================
 function showView(view) {
   const views = { catalog: $('#view-catalog') || $('#catalog-view') || $('#products-container')?.parentElement, checkout: $('#view-checkout'), receipt: $('#view-receipt'), orders: $('#view-orders') };
   const target = views[view] ? view : 'catalog';
@@ -291,7 +380,9 @@ function renderOrders() {
     </div>`).join('');
 }
 
+// ==========================================
 // 6. SESIÓN Y AUTENTICACIÓN
+// ==========================================
 function findAuthButtons() {
   return $$('a, button').filter(el => {
     if (el.closest('#auth-modal') || el.closest('#user-profile-modal') || el.closest('#cart-drawer') || el.closest('#admin-edit-modal')) return false;
@@ -452,7 +543,9 @@ function logoutUser() {
   showToast('Sesión cerrada', 'info');
 }
 
+// ==========================================
 // 7. GESTIÓN ADMIN (CRUD)
+// ==========================================
 function openEditProductModal(id) {
   if (currentUser?.role !== 'ADMIN') return showToast('Solo para administradores.', 'error');
   const p = products.find(prod => String(prod.id) === String(id));
@@ -501,7 +594,7 @@ function saveProductEdit(e, id) {
   };
   storage('bonez_products', products);
   closeEditProductModal();
-  renderCatalog(products);
+  filterProducts();
   showToast(`"${products[idx].nombre}" actualizado`, 'success');
 }
 
@@ -514,11 +607,13 @@ function deleteProduct(id) {
   storage('bonez_products', products);
   storage('bonez_cart', cart);
   renderCartBadge();
-  renderCatalog(products);
+  filterProducts();
   showToast(`"${prod.nombre}" eliminado`, 'info');
 }
 
-// 8. DETALLE Y FILTROS
+// ==========================================
+// 8. DETALLE DE PRODUCTO
+// ==========================================
 function openProductModal(id) {
   const p = products.find(i => String(i.id) === String(id));
   if (!p) return;
@@ -547,32 +642,52 @@ function openProductModal(id) {
   modal.style.display = 'flex';
 }
 
-function filterProducts() {
-  const q = ($('#search-input')?.value || '').toLowerCase().trim();
-  const cat = $('#category-filter')?.value || 'all';
-  const sort = $('#sort-filter')?.value || 'default';
-  let res = products.filter(p => (p.nombre.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q)) && (cat === 'all' || p.categoria.toLowerCase() === cat.toLowerCase()));
-  if (sort === 'price-asc') res.sort((a,b) => a.precio - b.precio);
-  if (sort === 'price-desc') res.sort((a,b) => b.precio - a.precio);
-  if (sort === 'name-asc') res.sort((a,b) => a.nombre.localeCompare(b.nombre));
-  renderCatalog(res);
-}
-
-// 9. EVENTOS GLOBALES
+// ==========================================
+// 9. GESTIÓN GLOBAL DE EVENTOS
+// ==========================================
 function setupEvents() {
   document.addEventListener('submit', (e) => {
     if ($('#view-checkout')?.contains(e.target)) { e.preventDefault(); confirmOrder(); }
   });
 
+  // Detección automática en CUALQUIER menú desplegable (<select>)
+  document.addEventListener('change', (e) => {
+    if (e.target.tagName === 'SELECT') {
+      filterProducts();
+    }
+  });
+
+  // Detección en buscador
+  document.addEventListener('input', (e) => {
+    if (e.target.matches('#search-input, #search, input[type="search"], input[placeholder*="buscar" i]')) {
+      filterProducts();
+    }
+  });
+
+  // Delegación de clics
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('button, a, [role="button"]');
     if (e.target === $('#auth-modal')) closeAuthModal();
     if (e.target === $('#user-profile-modal')) closeAccountModal();
     if (e.target === $('#admin-edit-modal')) closeEditProductModal();
     if (e.target === getBackdrop()) toggleCart(false);
-    if (!btn) return;
 
+    // Botones o pestañas de categorías tipo píldora/chip
+    const catBtn = e.target.closest('[data-category], .category-btn, .filter-btn');
+    if (catBtn) {
+      e.preventDefault();
+      activeCategory = catBtn.dataset.category || catBtn.textContent.trim().toLowerCase();
+      $$('[data-category], .category-btn, .filter-btn').forEach(b => b.classList.remove('active', 'border-white', 'text-white'));
+      catBtn.classList.add('active', 'border-white', 'text-white');
+      const catSelect = getCategorySelect();
+      if (catSelect) catSelect.value = activeCategory;
+      filterProducts();
+      return;
+    }
+
+    if (!btn) return;
     const id = (btn.id || '').toLowerCase(), txt = (btn.textContent || '').trim().toLowerCase();
+
     if (txt.includes('admin') && btn.closest('#auth-modal')) { e.preventDefault(); return quickFill('admin@bonez.com', 'admin123'); }
     if (txt.includes('cliente') && btn.closest('#auth-modal')) { e.preventDefault(); return quickFill('cliente@bonez.com', 'cliente123'); }
 
@@ -588,9 +703,6 @@ function setupEvents() {
     if (txt.includes('volver a la tienda') || txt.includes('seguir comprando')) { e.preventDefault(); return showView('catalog'); }
   });
 
-  $('#search-input')?.addEventListener('input', filterProducts);
-  $('#category-filter')?.addEventListener('change', filterProducts);
-  $('#sort-filter')?.addEventListener('change', filterProducts);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleCart(false); closeAuthModal(); closeAccountModal(); closeEditProductModal(); } });
 }
 
@@ -604,12 +716,15 @@ function showToast(msg, type = 'info') {
   setTimeout(() => toast.classList.add('translate-y-10', 'opacity-0', 'pointer-events-none'), 3000);
 }
 
+// ==========================================
 // 10. EXPORTACIÓN GLOBAL A WINDOW
+// ==========================================
 Object.assign(window, {
   showView, addToCart, updateCartQty, removeFromCart, toggleCart,
   openCart: () => toggleCart(true), closeCart: () => toggleCart(false),
   openAuthModal, closeAuthModal, switchAuthTab, quickFill, handleAuthSubmit, logoutUser,
   openAccountModal, closeAccountModal, handleProceedToCheckout: handleProceedCheckout,
   proceedToCheckout: handleProceedCheckout, confirmOrder, openProductModal,
-  openEditProductModal, closeEditProductModal, saveProductEdit, deleteProduct
+  openEditProductModal, closeEditProductModal, saveProductEdit, deleteProduct,
+  filterProducts, applyFilters: filterProducts
 });
