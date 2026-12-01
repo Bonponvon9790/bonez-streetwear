@@ -1,5 +1,6 @@
 /**
- * BoneZ Streetwear - Store Engine v3.9 (Optimized & Compact)
+ * BoneZ Streetwear - Store Engine v4.0
+ * Smart Dropdowns, Fixed Checkout Confirmation, Live Cart Badge & Admin CRUD
  */
 
 const API_URL = 'https://bonez-streetwear.onrender.com/api';
@@ -34,7 +35,9 @@ let cart = storage('bonez_cart') || [];
 let currentUser = storage('bonez_user') || null;
 let activeCat = 'all', activeCatText = '', activeSort = 'default';
 
+// ==========================================
 // 1. INICIALIZACIÓN
+// ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   let users = storage('bonez_registered_users') || [];
   DEFAULT_ACCOUNTS.forEach(d => { if (!users.some(u => norm(u.email) === norm(d.email))) users.push(d); });
@@ -69,7 +72,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// 2. CATÁLOGO, FILTRADO Y ORDEN
+// ==========================================
+// 2. FILTROS Y ORDEN DE PRODUCTOS
+// ==========================================
 const isSortSelect = (s) => norm(s?.id + ' ' + s?.name).includes('sort') || norm(s?.id + ' ' + s?.name).includes('orden') || Array.from(s?.options || []).some(o => norm(o.text).includes('precio') || norm(o.value).includes('price'));
 const getCatSelect = () => $$('select').find(s => !isSortSelect(s));
 const getSortSelect = () => $$('select').find(isSortSelect);
@@ -118,27 +123,29 @@ function renderCatalog(items) {
     <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl hover:border-zinc-600 transition flex flex-col group relative">
       ${isAdmin ? `
         <div class="absolute top-3 right-3 z-20 flex gap-1.5 bg-black/80 backdrop-blur-md p-1.5 rounded-xl border border-zinc-700">
-          <button onclick="event.stopPropagation(); openEditProductModal('${p.id}')" class="px-2 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black font-bold text-xs rounded transition">✏️</button>
-          <button onclick="event.stopPropagation(); deleteProduct('${p.id}')" class="px-2 py-1 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white font-bold text-xs rounded transition">🗑️</button>
+          <button type="button" onclick="event.stopPropagation(); openEditProductModal('${p.id}')" class="px-2 py-1 bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black font-bold text-xs rounded transition">✏️</button>
+          <button type="button" onclick="event.stopPropagation(); deleteProduct('${p.id}')" class="px-2 py-1 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white font-bold text-xs rounded transition">🗑️</button>
         </div>` : ''}
       <div class="relative aspect-square bg-black">
         <img src="${p.imagen}" alt="${escapeHTML(p.nombre)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
-        <span class="absolute top-3 left-3 bg-black/80 text-[10px] font-bold px-2 py-1 rounded text-zinc-300 border border-zinc-700">${p.stock} DISP.</span>
+        <span class="absolute top-3 left-3 bg-black/80 text-[10px] font-bold px-2.5 py-1 rounded text-zinc-300 border border-zinc-700">${p.stock} DISP.</span>
       </div>
       <div class="p-5 flex-1 flex flex-col justify-between">
         <div><span class="text-xs uppercase font-semibold text-zinc-400">${escapeHTML(p.categoria)}</span><h3 class="text-lg font-black text-white mt-1 uppercase line-clamp-1">${escapeHTML(p.nombre)}</h3></div>
         <div class="mt-4 pt-4 border-t border-zinc-800 flex items-center justify-between">
           <div><span class="text-xs text-zinc-400 block font-medium">PRECIO</span><span class="text-xl font-black text-white">$${Number(p.precio).toFixed(2)}</span></div>
           <div class="flex gap-2">
-            <button onclick="openProductModal('${p.id}')" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white rounded-lg border border-zinc-700">Ver</button>
-            <button onclick="addToCart('${p.id}')" class="w-9 h-9 bg-white hover:bg-zinc-200 text-black font-bold rounded-lg active:scale-95 text-lg">+</button>
+            <button type="button" onclick="openProductModal('${p.id}')" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white rounded-lg border border-zinc-700">Ver</button>
+            <button type="button" onclick="addToCart('${p.id}')" class="w-9 h-9 bg-white hover:bg-zinc-200 text-black font-bold rounded-lg active:scale-95 text-lg">+</button>
           </div>
         </div>
       </div>
     </div>`).join('');
 }
 
+// ==========================================
 // 3. CARRITO DE COMPRAS
+// ==========================================
 const getDrawer = () => $('#cart-drawer, #cart-sidebar, aside');
 const getBackdrop = () => $('#cart-backdrop, #backdrop');
 
@@ -156,7 +163,10 @@ function toggleCart(open) {
 function renderCartBadge() {
   const count = cart.reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
   const badges = $$('#cart-count, .cart-count, [data-cart-count], #cart-counter');
-  badges.forEach(b => { b.textContent = count; b.style.display = count > 0 ? 'inline-flex' : 'none'; });
+  badges.forEach(b => {
+    b.textContent = count;
+    b.style.display = count > 0 ? 'inline-flex' : 'none';
+  });
 
   $$('#cart-btn, #cart-button, #cart, [data-cart-button], a[href*="cart"]').forEach(btn => {
     let b = btn.querySelector('#cart-count, .cart-count');
@@ -167,7 +177,10 @@ function renderCartBadge() {
       btn.style.position = 'relative';
       btn.appendChild(b);
     }
-    if (b) { b.textContent = count; b.style.display = count > 0 ? 'inline-flex' : 'none'; }
+    if (b) {
+      b.textContent = count;
+      b.style.display = count > 0 ? 'inline-flex' : 'none';
+    }
   });
 }
 
@@ -178,7 +191,9 @@ function addToCart(id) {
   if (item) {
     if (item.quantity >= prod.stock) return showToast(`Stock máximo (${prod.stock})`, 'error');
     item.quantity++;
-  } else cart.push({ ...prod, quantity: 1 });
+  } else {
+    cart.push({ ...prod, quantity: 1 });
+  }
 
   storage('bonez_cart', cart);
   renderCartBadge();
@@ -219,16 +234,18 @@ function renderCartDrawer() {
         <h4 class="text-xs font-bold text-white uppercase truncate">${escapeHTML(i.nombre)}</h4>
         <span class="text-xs text-zinc-400 font-semibold">$${Number(i.precio).toFixed(2)}</span>
         <div class="flex items-center gap-2 mt-2">
-          <button onclick="updateCartQty('${i.id}', -1)" class="w-5 h-5 bg-zinc-800 text-white rounded text-xs font-bold">-</button>
+          <button type="button" onclick="updateCartQty('${i.id}', -1)" class="w-5 h-5 bg-zinc-800 text-white rounded text-xs font-bold">-</button>
           <span class="text-xs font-bold text-white">${i.quantity}</span>
-          <button onclick="updateCartQty('${i.id}', 1)" class="w-5 h-5 bg-zinc-800 text-white rounded text-xs font-bold">+</button>
+          <button type="button" onclick="updateCartQty('${i.id}', 1)" class="w-5 h-5 bg-zinc-800 text-white rounded text-xs font-bold">+</button>
         </div>
       </div>
-      <button onclick="removeFromCart('${i.id}')" class="text-zinc-500 hover:text-red-400">✕</button>
+      <button type="button" onclick="removeFromCart('${i.id}')" class="text-zinc-500 hover:text-red-400">✕</button>
     </div>`).join('');
 }
 
-// 4. SESIÓN, VISTAS Y CHECKOUT
+// ==========================================
+// 4. VISTAS, CHECKOUT Y CONFIRMAR COMPRA
+// ==========================================
 function showView(view) {
   const views = { catalog: $('#view-catalog, #catalog-view'), checkout: $('#view-checkout'), receipt: $('#view-receipt'), orders: $('#view-orders') };
   const target = views[view] ? view : 'catalog';
@@ -238,49 +255,104 @@ function showView(view) {
     el.classList.toggle('hidden', !isT);
     el.style.setProperty('display', isT ? 'block' : 'none', 'important');
   });
-  if (target === 'checkout') {
-    const list = $('#checkout-items-list, #checkout-items');
-    const sub = cart.reduce((s, i) => s + (i.precio * i.quantity), 0);
-    if (list) list.innerHTML = cart.map(i => `<div class="flex justify-between py-2 border-b border-zinc-800 text-xs"><span>${i.quantity}x ${escapeHTML(i.nombre)}</span><span class="font-bold">$${(i.precio * i.quantity).toFixed(2)}</span></div>`).join('');
-    $$('#checkout-subtotal, #checkout-total').forEach(e => e && (e.textContent = `$${sub.toFixed(2)}`));
-  }
+
+  if (target === 'checkout') renderCheckout();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function handleProceedCheckout() {
   if (!cart.length) return showToast('El carrito está vacío.', 'error');
-  if (!currentUser) { showToast('Inicia sesión para comprar.', 'info'); toggleCart(false); return openAuthModal('login'); }
+  if (!currentUser) {
+    showToast('Inicia sesión para comprar.', 'info');
+    toggleCart(false);
+    return openAuthModal('login');
+  }
   toggleCart(false);
   showView('checkout');
 }
 
+function renderCheckout() {
+  const list = $('#checkout-items-list, #checkout-items');
+  const sub = cart.reduce((s, i) => s + (i.precio * i.quantity), 0);
+  if (list) {
+    list.innerHTML = cart.map(i => `
+      <div class="flex justify-between items-center py-2 border-b border-zinc-800 text-xs">
+        <div class="flex items-center gap-2">
+          <img src="${i.imagen}" class="w-8 h-8 rounded object-cover bg-black">
+          <span>${i.quantity}x ${escapeHTML(i.nombre)}</span>
+        </div>
+        <span class="font-bold text-white">$${(i.precio * i.quantity).toFixed(2)}</span>
+      </div>`).join('');
+  }
+  $$('#checkout-subtotal, #checkout-total').forEach(e => {
+    if (e) e.textContent = `$${sub.toFixed(2)}`;
+  });
+}
+
 function confirmOrder() {
-  if (!currentUser || !cart.length) return;
+  if (!currentUser) {
+    showToast('Inicia sesión para completar la compra.', 'error');
+    return openAuthModal('login');
+  }
+  if (!cart.length) {
+    showToast('No hay productos en el carrito.', 'error');
+    return showView('catalog');
+  }
+
   const total = cart.reduce((s, i) => s + (i.precio * i.quantity), 0);
   const order = {
     orderNumber: 'BNZ-' + Math.floor(100000 + Math.random() * 900000),
-    date: new Date().toLocaleDateString('es-ES'),
+    date: new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
     customer: currentUser.nombre,
     customerEmail: currentUser.email,
     items: [...cart],
     total
   };
+
   const orders = storage('bonez_orders') || [];
   orders.unshift(order);
   storage('bonez_orders', orders);
+
+  // Guardar en backend silenciosamente
+  fetch(`${API_URL}/pedidos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(order)
+  }).catch(() => {});
+
+  // Vaciar carrito
   cart = [];
   storage('bonez_cart', cart);
   renderCartBadge();
+  renderCartDrawer();
 
+  // Actualizar recibo
   if ($('#receipt-order-id')) $('#receipt-order-id').textContent = `#${order.orderNumber}`;
+  if ($('#receipt-date')) $('#receipt-date').textContent = order.date;
+  if ($('#receipt-customer')) $('#receipt-customer').textContent = `${order.customer} (${order.customerEmail})`;
   if ($('#receipt-total')) $('#receipt-total').textContent = `$${order.total.toFixed(2)} USD`;
-  if ($('#receipt-items')) $('#receipt-items').innerHTML = order.items.map(i => `<div class="flex justify-between py-1 text-sm border-b"><span>${i.quantity}x ${escapeHTML(i.nombre)}</span><b>$${(i.precio * i.quantity).toFixed(2)}</b></div>`).join('');
+  if ($('#receipt-items')) {
+    $('#receipt-items').innerHTML = order.items.map(i => `
+      <div class="flex justify-between py-1.5 border-b border-zinc-200 text-zinc-900 text-xs">
+        <span>${i.quantity}x ${escapeHTML(i.nombre)}</span>
+        <b>$${(i.precio * i.quantity).toFixed(2)}</b>
+      </div>`).join('');
+  }
+
   showView('receipt');
+  showToast('¡Compra realizada con éxito!', 'success');
 }
 
+// ==========================================
+// 5. AUTENTICACIÓN Y SESIONES
+// ==========================================
 function initUserSession() {
   $$('.bonez-user-badge').forEach(b => b.remove());
-  const btns = $$('a, button').filter(e => norm(e.id + ' ' + e.textContent).includes('login') || norm(e.textContent).includes('ingresar'));
+  const btns = $$('a, button').filter(e => {
+    if (e.closest('#auth-modal, #user-profile-modal, #cart-drawer, #admin-edit-modal')) return false;
+    const t = norm(e.id + ' ' + e.textContent);
+    return t.includes('login') || t.includes('ingresar') || t.includes('registrarse');
+  });
 
   if (currentUser) {
     btns.forEach((b, idx) => {
@@ -289,16 +361,18 @@ function initUserSession() {
         const badge = document.createElement('div');
         badge.className = 'bonez-user-badge flex items-center gap-2 font-mono text-xs';
         badge.innerHTML = `
-          <button onclick="openAccountModal()" class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg">
+          <button type="button" onclick="openAccountModal()" class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg">
             <span class="w-2 h-2 rounded-full ${currentUser.role === 'ADMIN' ? 'bg-amber-400' : 'bg-emerald-400'} animate-pulse"></span>
             <span class="font-bold text-white uppercase">${escapeHTML(currentUser.nombre)}</span>
           </button>
-          <button onclick="logoutUser()" class="text-red-400 font-bold px-2 py-1.5 bg-zinc-900 border border-zinc-800 rounded-lg">Salir</button>
+          <button type="button" onclick="logoutUser()" class="text-red-400 font-bold px-2 py-1.5 bg-zinc-900 border border-zinc-800 rounded-lg">Salir</button>
         `;
         b.parentNode.insertBefore(badge, b);
       }
     });
-  } else btns.forEach(b => b.style.display = '');
+  } else {
+    btns.forEach(b => b.style.display = '');
+  }
 }
 
 function openAccountModal() {
@@ -307,11 +381,11 @@ function openAccountModal() {
   m.className = 'fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4 font-mono';
   m.innerHTML = `
     <div class="bg-zinc-950 border border-zinc-800 w-full max-w-sm rounded-2xl p-6 text-white text-xs space-y-4">
-      <div class="flex justify-between font-black text-sm uppercase"><span>Cuenta</span><button onclick="$('#user-profile-modal').style.display='none'">✕</button></div>
+      <div class="flex justify-between font-black text-sm uppercase"><span>Mi Cuenta</span><button type="button" onclick="$('#user-profile-modal').style.display='none'">✕</button></div>
       <p><b>Nombre:</b> ${escapeHTML(currentUser.nombre)}</p>
       <p><b>Email:</b> ${escapeHTML(currentUser.email)}</p>
       <p><b>Rol:</b> <span class="text-amber-400 font-bold">${currentUser.role}</span></p>
-      <button onclick="logoutUser(); $('#user-profile-modal').style.display='none'" class="w-full py-2.5 bg-red-600/20 text-red-400 font-bold rounded-lg uppercase">Cerrar Sesión</button>
+      <button type="button" onclick="logoutUser(); $('#user-profile-modal').style.display='none'" class="w-full py-2.5 bg-red-600/20 text-red-400 font-bold rounded-lg uppercase">Cerrar Sesión</button>
     </div>`;
   m.style.display = 'flex';
   document.body.appendChild(m);
@@ -323,14 +397,14 @@ function openAuthModal(tab = 'login') {
   m.className = 'fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4';
   m.innerHTML = `
     <div class="bg-zinc-900 border border-zinc-800 w-full max-w-sm rounded-2xl p-6 text-white relative">
-      <button onclick="$('#auth-modal').style.display='none'" class="absolute top-4 right-4">✕</button>
+      <button type="button" onclick="$('#auth-modal').style.display='none'" class="absolute top-4 right-4">✕</button>
       <div class="flex gap-4 border-b border-zinc-800 pb-2 mb-4 text-xs font-black uppercase">
-        <button id="t-log" onclick="switchAuthTab('login')" class="pb-1 border-b-2 border-white">Ingresar</button>
-        <button id="t-reg" onclick="switchAuthTab('register')" class="pb-1 border-b-2 border-transparent text-zinc-400">Registrarse</button>
+        <button type="button" id="t-log" onclick="switchAuthTab('login')" class="pb-1 border-b-2 border-white">Ingresar</button>
+        <button type="button" id="t-reg" onclick="switchAuthTab('register')" class="pb-1 border-b-2 border-transparent text-zinc-400">Registrarse</button>
       </div>
       <form id="f-log" onsubmit="handleAuth(event, 'login')" class="space-y-3">
-        <input type="email" id="l-email" placeholder="Email" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs">
-        <input type="password" id="l-pass" placeholder="Contraseña" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs">
+        <input type="email" id="l-email" placeholder="Email" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white">
+        <input type="password" id="l-pass" placeholder="Contraseña" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white">
         <button type="submit" class="w-full py-2.5 bg-white text-black font-bold uppercase text-xs rounded">Entrar</button>
         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800">
           <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-2 bg-zinc-800 text-amber-400 font-bold text-xs rounded">Admin</button>
@@ -338,9 +412,9 @@ function openAuthModal(tab = 'login') {
         </div>
       </form>
       <form id="f-reg" onsubmit="handleAuth(event, 'register')" class="space-y-3 hidden">
-        <input type="text" id="r-name" placeholder="Nombre completo" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs">
-        <input type="email" id="r-email" placeholder="Email" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs">
-        <input type="password" id="r-pass" placeholder="Contraseña" minlength="4" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs">
+        <input type="text" id="r-name" placeholder="Nombre completo" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white">
+        <input type="email" id="r-email" placeholder="Email" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white">
+        <input type="password" id="r-pass" placeholder="Contraseña" minlength="4" required class="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs text-white">
         <button type="submit" class="w-full py-2.5 bg-white text-black font-bold uppercase text-xs rounded">Registrarme</button>
       </form>
     </div>`;
@@ -369,12 +443,12 @@ function handleAuth(e, type) {
   if (type === 'login') {
     const em = norm($('#l-email')?.value), ps = $('#l-pass')?.value || '';
     const u = users.find(x => norm(x.email) === em && x.password === ps);
-    if (!u) return showToast('Credenciales inválidas', 'error');
+    if (!u) return showToast('Credenciales incorrectas.', 'error');
     currentUser = { nombre: u.nombre, email: u.email, role: u.role || 'CLIENTE' };
   } else {
     const nm = $('#r-name')?.value.trim(), em = norm($('#r-email')?.value), ps = $('#r-pass')?.value || '';
-    if (!nm || !em.includes('@') || ps.length < 4) return showToast('Datos incompletos', 'error');
-    if (users.some(x => norm(x.email) === em)) return showToast('El correo ya existe', 'error');
+    if (!nm || !em.includes('@') || ps.length < 4) return showToast('Datos incompletos.', 'error');
+    if (users.some(x => norm(x.email) === em)) return showToast('El correo ya existe.', 'error');
     currentUser = { nombre: nm, email: em, password: ps, role: 'CLIENTE' };
     users.push(currentUser);
     storage('bonez_registered_users', users);
@@ -383,7 +457,7 @@ function handleAuth(e, type) {
   initUserSession();
   filterProducts();
   if ($('#auth-modal')) $('#auth-modal').style.display = 'none';
-  showToast(`¡Hola, ${currentUser.nombre}!`, 'success');
+  showToast(`¡Bienvenido, ${currentUser.nombre}!`, 'success');
 }
 
 function logoutUser() {
@@ -395,7 +469,9 @@ function logoutUser() {
   showToast('Sesión cerrada', 'info');
 }
 
-// 5. GESTIÓN ADMIN
+// ==========================================
+// 6. GESTIÓN ADMIN (CRUD)
+// ==========================================
 function openEditProductModal(id) {
   const p = products.find(x => String(x.id) === String(id));
   if (!p) return;
@@ -404,15 +480,15 @@ function openEditProductModal(id) {
   m.className = 'fixed inset-0 z-[10000] bg-black/85 flex items-center justify-center p-4';
   m.innerHTML = `
     <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full text-white text-xs font-mono space-y-3">
-      <div class="flex justify-between font-black uppercase text-amber-400"><span>Editar Producto</span><button onclick="$('#admin-edit-modal').style.display='none'">✕</button></div>
-      <input id="ed-nom" value="${escapeHTML(p.nombre)}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded">
+      <div class="flex justify-between font-black uppercase text-amber-400"><span>Editar Producto</span><button type="button" onclick="$('#admin-edit-modal').style.display='none'">✕</button></div>
+      <input id="ed-nom" value="${escapeHTML(p.nombre)}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded text-white">
       <div class="grid grid-cols-2 gap-2">
-        <input id="ed-pre" type="number" step="0.01" value="${p.precio}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded">
-        <input id="ed-stk" type="number" value="${p.stock}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded">
+        <input id="ed-pre" type="number" step="0.01" value="${p.precio}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded text-white">
+        <input id="ed-stk" type="number" value="${p.stock}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded text-white">
       </div>
-      <input id="ed-cat" value="${escapeHTML(p.categoria)}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded">
-      <input id="ed-img" value="${escapeHTML(p.imagen)}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded">
-      <button onclick="saveEdit('${p.id}')" class="w-full py-2.5 bg-amber-500 text-black font-black uppercase rounded">Guardar</button>
+      <input id="ed-cat" value="${escapeHTML(p.categoria)}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded text-white">
+      <input id="ed-img" value="${escapeHTML(p.imagen)}" class="w-full bg-zinc-900 border border-zinc-800 p-2 rounded text-white">
+      <button type="button" onclick="saveEdit('${p.id}')" class="w-full py-2.5 bg-amber-500 text-black font-black uppercase rounded">Guardar</button>
     </div>`;
   m.style.display = 'flex';
   document.body.appendChild(m);
@@ -454,19 +530,30 @@ function openProductModal(id) {
   m.className = 'fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4';
   m.innerHTML = `
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-lg w-full overflow-hidden text-white relative flex flex-col md:flex-row">
-      <button onclick="$('#product-detail-modal').style.display='none'" class="absolute top-2 right-2 text-xl font-bold">✕</button>
+      <button type="button" onclick="$('#product-detail-modal').style.display='none'" class="absolute top-2 right-2 text-xl font-bold">✕</button>
       <img src="${p.imagen}" class="w-full md:w-1/2 aspect-square object-cover">
       <div class="p-5 flex flex-col justify-between md:w-1/2 space-y-4">
         <div><span class="text-xs text-zinc-400 uppercase">${p.categoria}</span><h2 class="text-lg font-black uppercase">${p.nombre}</h2><p class="text-xs text-zinc-400 mt-2">${p.descripcion}</p></div>
-        <div class="flex justify-between items-center"><span class="text-xl font-black">$${p.precio.toFixed(2)}</span><button onclick="addToCart('${p.id}'); $('#product-detail-modal').style.display='none'" class="px-4 py-2 bg-white text-black font-bold uppercase text-xs rounded">Agregar</button></div>
+        <div class="flex justify-between items-center"><span class="text-xl font-black">$${p.precio.toFixed(2)}</span><button type="button" onclick="addToCart('${p.id}'); $('#product-detail-modal').style.display='none'" class="px-4 py-2 bg-white text-black font-bold uppercase text-xs rounded">Agregar</button></div>
       </div>
     </div>`;
   m.style.display = 'flex';
   document.body.appendChild(m);
 }
 
-// 6. EVENTOS GLOBALES
+// ==========================================
+// 7. EVENTOS GLOBALES
+// ==========================================
 function setupEvents() {
+  // Manejador para cuando se presiona Enter o Submit en el formulario de pago
+  document.addEventListener('submit', (e) => {
+    if (e.target.closest('#view-checkout, #checkout-form') || e.target.id === 'checkout-form') {
+      e.preventDefault();
+      confirmOrder();
+    }
+  });
+
+  // Filtros de selector
   document.addEventListener('change', (e) => {
     if (e.target?.tagName === 'SELECT') {
       if (isSortSelect(e.target)) activeSort = e.target.value;
@@ -475,16 +562,18 @@ function setupEvents() {
     }
   });
 
+  // Buscador
   document.addEventListener('input', (e) => {
     if (e.target.matches('#search-input, #search, input[type="search"]')) filterProducts();
   });
 
+  // Delegación de clics
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('button, a');
     if (!btn) return;
     const txt = norm(btn.textContent), id = norm(btn.id);
 
-    // Botones de categoría tipo píldora
+    // 1. Botones de categoría tipo píldora/chip
     const catBtn = btn.closest('[data-category], .category-btn');
     if (catBtn) {
       e.preventDefault();
@@ -499,12 +588,38 @@ function setupEvents() {
       return;
     }
 
+    // 2. Modales Auth
     if (id.includes('login') || txt === 'ingresar') return openAuthModal('login');
     if (id.includes('register') || txt === 'registrarse') return openAuthModal('register');
-    if (btn.closest('#cart-btn, #cart-button, #cart, [data-cart-button]') && !getDrawer()?.contains(btn)) return toggleCart(true);
-    if (btn.closest('#close-cart') || txt === '✕' && btn.closest('#cart-drawer, aside')) return toggleCart(false);
-    if (id.includes('checkout') || txt.includes('pagar') || txt.includes('confirmar compra')) return handleProceedCheckout();
-    if (txt.includes('seguir comprando') || txt.includes('volver a la tienda')) return showView('catalog');
+
+    // 3. Carrito Drawer
+    if (btn.closest('#cart-btn, #cart-button, #cart, [data-cart-button]') && !getDrawer()?.contains(btn)) {
+      e.preventDefault();
+      return toggleCart(true);
+    }
+    if (btn.closest('#close-cart') || (txt === '✕' && btn.closest('#cart-drawer, aside'))) {
+      e.preventDefault();
+      return toggleCart(false);
+    }
+
+    // 4. CONFIRMAR COMPRA en la vista de Checkout
+    const isInsideCheckout = btn.closest('#view-checkout') || $('#view-checkout')?.style.display === 'block';
+    if (isInsideCheckout && (id.includes('confirm') || txt.includes('confirmar') || txt.includes('finalizar') || txt.includes('comprar') || txt.includes('pedido'))) {
+      e.preventDefault();
+      return confirmOrder();
+    }
+
+    // 5. Botón de proceder al Checkout desde el Carrito
+    if (btn.closest('#cart-drawer, aside') && (id.includes('checkout') || txt.includes('pagar') || txt.includes('confirmar') || txt.includes('comprar'))) {
+      e.preventDefault();
+      return handleProceedCheckout();
+    }
+
+    // 6. Navegación
+    if (txt.includes('seguir comprando') || txt.includes('volver a la tienda') || txt.includes('volver al catalogo')) {
+      e.preventDefault();
+      return showView('catalog');
+    }
   });
 }
 
@@ -517,10 +632,12 @@ function showToast(msg, type = 'info') {
   setTimeout(() => t.remove(), 2500);
 }
 
-// 7. EXPORTACIÓN GLOBAL A WINDOW
+// ==========================================
+// 8. EXPORTACIÓN A WINDOW
+// ==========================================
 Object.assign(window, {
   addToCart, updateCartQty, removeFromCart, toggleCart, openAuthModal,
   quickFill, handleAuth, logoutUser, openAccountModal, openProductModal,
   openEditProductModal, saveEdit, deleteProduct, filterProducts, confirmOrder,
-  proceedToCheckout: handleProceedCheckout, showView, renderCartBadge
+  proceedToCheckout: handleProceedCheckout, handleProceedCheckout, showView, renderCartBadge
 });
