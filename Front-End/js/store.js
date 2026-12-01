@@ -330,43 +330,48 @@ function renderOrders() {
 // ==========================================
 // 5. AUTENTICACIÓN Y SESIÓN DE USUARIO
 // ==========================================
-function findLoginButtons() {
+function findAuthButtons() {
   return $$('a, button').filter(el => {
-    if (el.closest('#auth-modal') || el.closest('#user-profile-modal')) return false;
+    if (el.closest('#auth-modal') || el.closest('#user-profile-modal') || el.closest('#cart-drawer')) return false;
     const id = (el.id || '').toLowerCase();
     const txt = (el.textContent || '').trim().toLowerCase();
     const href = (el.getAttribute('href') || '').toLowerCase();
-    return id === 'login-btn' || id === 'btn-login' || id === 'nav-login' ||
-           txt === 'ingresar' || txt === 'login' || href.includes('login.html');
+    return id.includes('login') || id.includes('register') || id.includes('signup') ||
+           txt === 'ingresar' || txt === 'login' || txt === 'registrarse' || txt === 'registro' || txt === 'crear cuenta' ||
+           href.includes('login') || href.includes('register');
   });
 }
 
 function initUserSession() {
   $$('.bonez-user-badge').forEach(b => b.remove());
 
-  const loginBtns = findLoginButtons();
+  const authBtns = findAuthButtons();
   const navOrders = $('#nav-my-orders') || $('[data-nav="orders"]');
   if (navOrders) navOrders.style.display = currentUser ? 'inline-block' : 'none';
 
   if (currentUser) {
-    loginBtns.forEach(btn => {
+    let replacedPrimary = false;
+    authBtns.forEach(btn => {
       btn.style.display = 'none';
 
-      const badge = document.createElement('div');
-      badge.className = 'bonez-user-badge flex items-center gap-2 font-mono text-xs';
-      badge.innerHTML = `
-        <button type="button" onclick="openAccountModal()" class="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 px-3 py-1.5 rounded-lg transition" title="Ver Mi Cuenta">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="font-bold text-white uppercase tracking-wider max-w-[120px] truncate">${escapeHTML(currentUser.nombre)}</span>
-          <span class="text-[10px] bg-zinc-800 text-zinc-400 px-1 py-0.2 rounded border border-zinc-700">${escapeHTML(currentUser.role || 'CLIENTE')}</span>
-        </button>
-        <button type="button" onclick="logoutUser()" class="text-red-400 hover:text-red-300 font-bold px-2 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition" title="Cerrar Sesión">Salir</button>
-      `;
-
-      btn.parentNode.insertBefore(badge, btn);
+      // Insertar la insignia de usuario sólo una vez en el botón principal
+      if (!replacedPrimary) {
+        replacedPrimary = true;
+        const badge = document.createElement('div');
+        badge.className = 'bonez-user-badge flex items-center gap-2 font-mono text-xs';
+        badge.innerHTML = `
+          <button type="button" onclick="openAccountModal()" class="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 px-3 py-1.5 rounded-lg transition" title="Ver Mi Cuenta">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-bold text-white uppercase tracking-wider max-w-[120px] truncate">${escapeHTML(currentUser.nombre)}</span>
+            <span class="text-[10px] bg-zinc-800 text-zinc-400 px-1 py-0.2 rounded border border-zinc-700">${escapeHTML(currentUser.role || 'CLIENTE')}</span>
+          </button>
+          <button type="button" onclick="logoutUser()" class="text-red-400 hover:text-red-300 font-bold px-2 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition" title="Cerrar Sesión">Salir</button>
+        `;
+        btn.parentNode.insertBefore(badge, btn);
+      }
     });
   } else {
-    loginBtns.forEach(btn => {
+    authBtns.forEach(btn => {
       btn.style.display = '';
     });
   }
@@ -457,7 +462,7 @@ function setupAuthModal() {
       </form>
 
       <!-- FORMULARIO REGISTRO -->
-      <form id="form-register" onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4 hidden">
+      <form id="form-register" onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4" style="display: none;">
         <div>
           <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label>
           <input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" autocomplete="name" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
@@ -470,8 +475,8 @@ function setupAuthModal() {
           <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label>
           <input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" autocomplete="new-password" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
         </div>
-        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm tracking-wide transition active:scale-[0.99]">
-          Crear Cuenta y Entrar
+        <button type="submit" id="btn-submit-register" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm tracking-wide transition active:scale-[0.99]">
+          Registrarse
         </button>
 
         <p class="text-center text-xs text-zinc-400 pt-1">
@@ -500,23 +505,29 @@ function closeAuthModal() {
 }
 
 function switchAuthTab(tab) {
-  const isLogin = tab === 'login';
-  const formLogin = $('#form-login');
-  const formRegister = $('#form-register');
+  const isLogin = (tab === 'login');
+  const modal = $('#auth-modal');
+  if (!modal) return;
+
+  const formLogin = $('#form-login', modal) || $('#form-login');
+  const formRegister = $('#form-register', modal) || $('#form-register');
 
   if (formLogin) {
-    formLogin.classList.toggle('hidden', !isLogin);
-    formLogin.style.display = isLogin ? 'block' : 'none';
+    formLogin.style.setProperty('display', isLogin ? 'block' : 'none', 'important');
   }
   if (formRegister) {
-    formRegister.classList.toggle('hidden', isLogin);
-    formRegister.style.display = !isLogin ? 'block' : 'none';
+    formRegister.style.setProperty('display', !isLogin ? 'block' : 'none', 'important');
   }
 
-  const tabLogin = $('#tab-login');
-  const tabReg = $('#tab-reg');
-  if (tabLogin) tabLogin.className = `text-sm font-black uppercase pb-2 border-b-2 transition ${isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400 hover:text-white'}`;
-  if (tabReg) tabReg.className = `text-sm font-black uppercase pb-2 border-b-2 transition ${!isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400 hover:text-white'}`;
+  const tabLogin = $('#tab-login', modal) || $('#tab-login');
+  const tabReg = $('#tab-reg', modal) || $('#tab-reg');
+
+  if (tabLogin) {
+    tabLogin.className = `text-sm font-black uppercase pb-2 border-b-2 transition ${isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400 hover:text-white'}`;
+  }
+  if (tabReg) {
+    tabReg.className = `text-sm font-black uppercase pb-2 border-b-2 transition ${!isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400 hover:text-white'}`;
+  }
 }
 
 // INICIO RÁPIDO: Llenar campos e iniciar sesión automáticamente
@@ -541,13 +552,15 @@ function quickFill(e, p) {
 }
 
 function handleAuthSubmit(e, type) {
-  if (e) e.preventDefault();
+  if (e && e.preventDefault) e.preventDefault();
   let users = storage('bonez_registered_users');
   if (!Array.isArray(users)) users = [...DEFAULT_ACCOUNTS];
 
+  const modal = $('#auth-modal') || document;
+
   if (type === 'login') {
-    const email = ($('#login-email')?.value || '').trim().toLowerCase();
-    const pass = $('#login-password')?.value || '';
+    const email = ($('#login-email', modal)?.value || $('#login-email')?.value || '').trim().toLowerCase();
+    const pass = ($('#login-password', modal)?.value || $('#login-password')?.value || '');
 
     if (!email || !pass) return showToast('Completa los datos de acceso', 'error');
 
@@ -558,16 +571,20 @@ function handleAuthSubmit(e, type) {
     showToast('Credenciales incorrectas.', 'error');
   } else {
     // PROCESO DE REGISTRO
-    const nombre = ($('#reg-name')?.value || '').trim();
-    const email = ($('#reg-email')?.value || '').trim().toLowerCase();
-    const pass = $('#reg-password')?.value || '';
+    const nombre = ($('#reg-name', modal)?.value || $('#reg-name')?.value || '').trim();
+    const email = ($('#reg-email', modal)?.value || $('#reg-email')?.value || '').trim().toLowerCase();
+    const pass = ($('#reg-password', modal)?.value || $('#reg-password')?.value || '');
 
     if (!nombre) return showToast('Escribe tu nombre completo.', 'error');
     if (!email || !email.includes('@')) return showToast('Escribe un correo electrónico válido.', 'error');
     if (!pass || pass.length < 4) return showToast('La contraseña debe tener mínimo 4 caracteres.', 'error');
 
     if (users.some(u => (u.email || '').toLowerCase() === email)) {
-      return showToast('Ese correo ya está registrado. Inicia sesión.', 'error');
+      showToast('Ese correo ya está registrado. Inicia sesión.', 'error');
+      switchAuthTab('login');
+      const loginEmail = $('#login-email');
+      if (loginEmail) loginEmail.value = email;
+      return;
     }
 
     const newUser = { nombre, email, password: pass, role: 'CLIENTE' };
@@ -582,7 +599,7 @@ function authSuccess(user) {
   storage('bonez_user', currentUser);
   initUserSession();
   closeAuthModal();
-  showToast(`¡Bienvenido, ${user.nombre}!`, 'success');
+  showToast(`¡Cuenta creada! Bienvenido, ${user.nombre}`, 'success');
 }
 
 function logoutUser() {
@@ -678,12 +695,20 @@ function setupEvents() {
       return;
     }
 
-    // A. Abrir Modal de Ingresar
-    if (id === 'login-btn' || id === 'btn-login' || txt === 'ingresar' || txt === 'login' || href.includes('login')) {
-      e.preventDefault();
-      e.stopPropagation();
-      openAuthModal('login');
-      return;
+    // A. Abrir Modal de Ingresar o Registrarse desde el Navbar o Header
+    if (!btn.closest('#auth-modal')) {
+      if (id.includes('login') || txt === 'ingresar' || txt === 'login' || href.includes('login')) {
+        e.preventDefault();
+        e.stopPropagation();
+        openAuthModal('login');
+        return;
+      }
+      if (id.includes('register') || id.includes('signup') || txt === 'registrarse' || txt === 'registro' || txt === 'crear cuenta' || href.includes('register')) {
+        e.preventDefault();
+        e.stopPropagation();
+        openAuthModal('register');
+        return;
+      }
     }
 
     // B. Cerrar Carrito
