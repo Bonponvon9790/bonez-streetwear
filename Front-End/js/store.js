@@ -53,9 +53,16 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function seedUsers() {
-  const users = storage('bonez_registered_users');
-  if (!Array.isArray(users)) {
-    storage('bonez_registered_users', DEFAULT_ACCOUNTS);
+  let users = storage('bonez_registered_users');
+  if (!Array.isArray(users) || !users.length) {
+    storage('bonez_registered_users', [...DEFAULT_ACCOUNTS]);
+  } else {
+    DEFAULT_ACCOUNTS.forEach(def => {
+      if (!users.some(u => (u.email || '').toLowerCase() === def.email.toLowerCase())) {
+        users.push(def);
+      }
+    });
+    storage('bonez_registered_users', users);
   }
 }
 
@@ -423,15 +430,26 @@ function setupAuthModal() {
     <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-2xl p-6 shadow-2xl relative text-white" onclick="event.stopPropagation()">
       <button type="button" onclick="closeAuthModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-xl font-bold p-1">✕</button>
       <div class="flex border-b border-zinc-800 mb-6 gap-4 pb-2">
-        <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="text-sm font-black uppercase pb-2 border-b-2 border-white text-white">Iniciar Sesión</button>
-        <button type="button" id="tab-reg" onclick="switchAuthTab('register')" class="text-sm font-black uppercase pb-2 border-b-2 border-transparent text-zinc-400">Registrarse</button>
+        <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="text-sm font-black uppercase pb-2 border-b-2 border-white text-white transition">Iniciar Sesión</button>
+        <button type="button" id="tab-reg" onclick="switchAuthTab('register')" class="text-sm font-black uppercase pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white transition">Registrarse</button>
       </div>
 
       <!-- FORMULARIO LOGIN -->
       <form id="form-login" onsubmit="handleAuthSubmit(event, 'login')" class="space-y-4">
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="login-email" required placeholder="tu@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Entrar</button>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label>
+          <input type="email" id="login-email" required placeholder="tu@correo.com" autocomplete="email" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label>
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm tracking-wide transition active:scale-[0.99]">Entrar</button>
+        
+        <p class="text-center text-xs text-zinc-400 pt-1">
+          ¿No tienes cuenta? <button type="button" onclick="switchAuthTab('register')" class="text-white font-bold underline hover:text-zinc-200 ml-1">Regístrate aquí</button>
+        </p>
+
         <div class="pt-4 border-t border-zinc-800 grid grid-cols-2 gap-2">
           <button type="button" onclick="quickFill('admin@bonez.com','admin123')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-400 rounded-lg border border-zinc-700 transition flex items-center justify-center gap-1.5">🔑 Admin</button>
           <button type="button" onclick="quickFill('cliente@bonez.com','cliente123')" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-sky-400 rounded-lg border border-zinc-700 transition flex items-center justify-center gap-1.5">👤 Cliente</button>
@@ -440,10 +458,25 @@ function setupAuthModal() {
 
       <!-- FORMULARIO REGISTRO -->
       <form id="form-register" onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4 hidden">
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label><input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label><input type="email" id="reg-email" required placeholder="ejemplo@correo.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <div><label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label><input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500"></div>
-        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm">Crear Cuenta y Entrar</button>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nombre Completo</label>
+          <input type="text" id="reg-name" required placeholder="Ej. Alex BoneZ" autocomplete="name" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Correo Electrónico</label>
+          <input type="email" id="reg-email" required placeholder="ejemplo@correo.com" autocomplete="email" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Contraseña</label>
+          <input type="password" id="reg-password" minlength="4" required placeholder="Mínimo 4 caracteres" autocomplete="new-password" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-zinc-500">
+        </div>
+        <button type="submit" class="w-full py-3 bg-white hover:bg-zinc-200 text-black font-black uppercase rounded-lg text-sm tracking-wide transition active:scale-[0.99]">
+          Crear Cuenta y Entrar
+        </button>
+
+        <p class="text-center text-xs text-zinc-400 pt-1">
+          ¿Ya tienes cuenta? <button type="button" onclick="switchAuthTab('login')" class="text-white font-bold underline hover:text-zinc-200 ml-1">Inicia sesión</button>
+        </p>
       </form>
     </div>`;
 }
@@ -468,11 +501,22 @@ function closeAuthModal() {
 
 function switchAuthTab(tab) {
   const isLogin = tab === 'login';
-  $('#form-login')?.classList.toggle('hidden', !isLogin);
-  $('#form-register')?.classList.toggle('hidden', isLogin);
-  const tabLogin = $('#tab-login'), tabReg = $('#tab-reg');
-  if (tabLogin) tabLogin.className = `text-sm font-black uppercase pb-2 border-b-2 ${isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400'}`;
-  if (tabReg) tabReg.className = `text-sm font-black uppercase pb-2 border-b-2 ${!isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400'}`;
+  const formLogin = $('#form-login');
+  const formRegister = $('#form-register');
+
+  if (formLogin) {
+    formLogin.classList.toggle('hidden', !isLogin);
+    formLogin.style.display = isLogin ? 'block' : 'none';
+  }
+  if (formRegister) {
+    formRegister.classList.toggle('hidden', isLogin);
+    formRegister.style.display = !isLogin ? 'block' : 'none';
+  }
+
+  const tabLogin = $('#tab-login');
+  const tabReg = $('#tab-reg');
+  if (tabLogin) tabLogin.className = `text-sm font-black uppercase pb-2 border-b-2 transition ${isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400 hover:text-white'}`;
+  if (tabReg) tabReg.className = `text-sm font-black uppercase pb-2 border-b-2 transition ${!isLogin ? 'border-white text-white' : 'border-transparent text-zinc-400 hover:text-white'}`;
 }
 
 // INICIO RÁPIDO: Llenar campos e iniciar sesión automáticamente
@@ -493,7 +537,6 @@ function quickFill(e, p) {
   if (emailInput) emailInput.value = email;
   if (passInput) passInput.value = pass;
 
-  // Ejecutar login de forma inmediata
   handleAuthSubmit(null, 'login');
 }
 
@@ -514,13 +557,18 @@ function handleAuthSubmit(e, type) {
     if (email === 'cliente@bonez.com' && pass === 'cliente123') return authSuccess({ nombre: 'Goth Skater', email, role: 'CLIENTE' });
     showToast('Credenciales incorrectas.', 'error');
   } else {
+    // PROCESO DE REGISTRO
     const nombre = ($('#reg-name')?.value || '').trim();
     const email = ($('#reg-email')?.value || '').trim().toLowerCase();
     const pass = $('#reg-password')?.value || '';
 
-    if (!nombre || !email || !pass) return showToast('Completa todos los campos.', 'error');
-    if (pass.length < 4) return showToast('La contraseña debe tener mínimo 4 caracteres.', 'error');
-    if (users.some(u => (u.email || '').toLowerCase() === email)) return showToast('El correo ya existe. Inicia sesión.', 'error');
+    if (!nombre) return showToast('Escribe tu nombre completo.', 'error');
+    if (!email || !email.includes('@')) return showToast('Escribe un correo electrónico válido.', 'error');
+    if (!pass || pass.length < 4) return showToast('La contraseña debe tener mínimo 4 caracteres.', 'error');
+
+    if (users.some(u => (u.email || '').toLowerCase() === email)) {
+      return showToast('Ese correo ya está registrado. Inicia sesión.', 'error');
+    }
 
     const newUser = { nombre, email, password: pass, role: 'CLIENTE' };
     users.push(newUser);
