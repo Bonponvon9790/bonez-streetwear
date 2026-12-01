@@ -1,5 +1,5 @@
 /**
- * BoneZ Streetwear - Store Engine v3.6
+ * BoneZ Streetwear - Store Engine v3.7
  * Smart Dropdowns (Categories & Sort), Session Badge, Auth/Register, Cart Drawer & Admin CRUD
  */
 
@@ -78,7 +78,7 @@ async function fetchProducts() {
           imagen: p.imagen_url || p.imagen || p.image || DEFAULT_PRODUCTS[i % DEFAULT_PRODUCTS.length].imagen
         }));
         storage('bonez_products', products);
-        renderCatalog(products);
+        filterProducts();
       }
     }
   } catch {}
@@ -122,46 +122,74 @@ function renderCatalog(items) {
     </div>`).join('');
 }
 
-// Búsqueda de los menús desplegables
+// Búsqueda inteligente de menús desplegables
+function isSortSelect(s) {
+  if (!s) return false;
+  const id = (s.id || '').toLowerCase(), n = (s.name || '').toLowerCase();
+  if (id.includes('sort') || n.includes('sort') || id.includes('order') || id.includes('orden') || id.includes('precio') || id.includes('price')) return true;
+  return Array.from(s.options || []).some(o => {
+    const t = (o.text + ' ' + o.value).toLowerCase();
+    return t.includes('menor') || t.includes('mayor') || t.includes('precio') || t.includes('a-z') || t.includes('low') || t.includes('high');
+  });
+}
+
+function isCategorySelect(s) {
+  if (!s || isSortSelect(s)) return false;
+  const id = (s.id || '').toLowerCase(), n = (s.name || '').toLowerCase();
+  if (id.includes('cat') || n.includes('cat') || id.includes('tipo') || id.includes('filter')) return true;
+  return Array.from(s.options || []).some(o => {
+    const t = (o.text + ' ' + o.value).toLowerCase();
+    return t.includes('camiset') || t.includes('hoodie') || t.includes('sudadera') || t.includes('pantalon') || t.includes('todas') || t.includes('all');
+  });
+}
+
 function getCategorySelect() {
-  return $('#category-filter') || $('#category-select') || $('#categoria-filter') || $('#categoria') ||
-         $$('select').find(s => {
-           const id = (s.id || '').toLowerCase(), n = (s.name || '').toLowerCase();
-           return id.includes('cat') || n.includes('cat') || Array.from(s.options).some(o => o.text.toLowerCase().includes('categor') || o.value.toLowerCase().includes('pantalon') || o.value.toLowerCase().includes('hoodie'));
-         });
+  const selects = $$('select');
+  return selects.find(isCategorySelect) || selects.find(s => !isSortSelect(s)) || $('#category-filter') || $('#category-select');
 }
 
 function getSortSelect() {
-  return $('#sort-filter') || $('#sort-select') || $('#sort-price') || $('#ordenar') || $('#orden') ||
-         $$('select').find(s => {
-           const id = (s.id || '').toLowerCase(), n = (s.name || '').toLowerCase();
-           return id.includes('sort') || n.includes('sort') || id.includes('order') || id.includes('orden') || Array.from(s.options).some(o => o.text.toLowerCase().includes('precio') || o.value.includes('price') || o.value.includes('asc'));
-         });
+  const selects = $$('select');
+  return selects.find(isSortSelect) || selects.find(s => s !== getCategorySelect()) || $('#sort-filter') || $('#sort-select');
 }
 
-// Comparador flexible de categorías
-function matchCategory(prodCat, prodName, selectedCat) {
-  if (!selectedCat || selectedCat === 'all' || selectedCat === 'todos' || selectedCat === '') return true;
-  const pCat = (prodCat || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const pName = (prodName || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const sel = (selectedCat || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// Comparador flexible y robusto de categorías
+function matchCategory(prodCat, prodName, selVal, selText = '') {
+  const raw = `${selVal || ''} ${selText || ''}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (!raw || raw.includes('tod') || raw.includes('all') || raw === '0') return true;
 
-  if (sel === 'all' || sel === 'todos' || sel === '') return true;
-  if (pCat === sel || pCat.includes(sel) || sel.includes(pCat)) return true;
+  const pCat = (prodCat || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const pName = (prodName || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
-  if ((sel.includes('hoodie') || sel.includes('sudadera') || sel.includes('buzo')) &&
-      (pCat.includes('sudadera') || pCat.includes('hoodie') || pName.includes('hoodie'))) return true;
+  // Coincidencia directa
+  if (pCat === raw || raw.includes(pCat) || pCat.includes(raw)) return true;
 
-  if ((sel.includes('camiseta') || sel.includes('tee') || sel.includes('remera') || sel.includes('playera')) &&
-      (pCat.includes('camiseta') || pCat.includes('tee') || pName.includes('tee'))) return true;
+  // Sudaderas / Hoodies
+  if (raw.includes('hoodie') || raw.includes('sudadera') || raw.includes('buzo') || raw.includes('sweater') || raw === '2') {
+    return pCat.includes('sudadera') || pCat.includes('hoodie') || pName.includes('hoodie') || pName.includes('sweater');
+  }
 
-  if ((sel.includes('pantalon') || sel.includes('jean') || sel.includes('cargo') || sel.includes('denim')) &&
-      (pCat.includes('pantalon') || pCat.includes('jean') || pCat.includes('cargo') || pName.includes('pant') || pName.includes('jean'))) return true;
+  // Camisetas / Tees
+  if (raw.includes('camiseta') || raw.includes('tee') || raw.includes('shirt') || raw.includes('remera') || raw.includes('playera') || raw === '1') {
+    return pCat.includes('camiseta') || pCat.includes('tee') || pName.includes('tee') || pName.includes('shirt');
+  }
 
-  if ((sel.includes('accesorio') || sel.includes('gorro') || sel.includes('beanie') || sel.includes('belt') || sel.includes('cinturon')) &&
-      (pCat.includes('accesorio') || pName.includes('beanie') || pName.includes('belt') || pName.includes('balaclava') || pName.includes('hat'))) return true;
+  // Pantalones / Jeans / Cargo
+  if (raw.includes('pantalon') || raw.includes('jean') || raw.includes('cargo') || raw.includes('pants') || raw.includes('denim') || raw === '3') {
+    return pCat.includes('pantalon') || pCat.includes('jean') || pCat.includes('cargo') || pName.includes('pant') || pName.includes('jean');
+  }
 
-  return false;
+  // Chaquetas / Outerwear
+  if (raw.includes('chaqueta') || raw.includes('jacket') || raw.includes('vest') || raw.includes('outerwear') || raw === '4') {
+    return pCat.includes('chaqueta') || pCat.includes('jacket') || pName.includes('jacket') || pName.includes('vest');
+  }
+
+  // Accesorios / Beanies / Belts
+  if (raw.includes('accesorio') || raw.includes('gorro') || raw.includes('beanie') || raw.includes('belt') || raw.includes('cinturon') || raw.includes('balaclava') || raw.includes('hat') || raw === '5') {
+    return pCat.includes('accesorio') || pName.includes('beanie') || pName.includes('belt') || pName.includes('balaclava') || pName.includes('hat');
+  }
+
+  return pName.includes(raw) || pCat.includes(raw);
 }
 
 // Ordenamiento flexible
@@ -184,17 +212,30 @@ function filterProducts() {
   const sortSelect = getSortSelect();
   const searchInput = $('#search-input') || $('#search') || $('input[type="search"]') || $('input[placeholder*="buscar" i]');
 
-  const selectedCategory = catSelect ? catSelect.value : activeCategory;
-  const selectedSort = sortSelect ? sortSelect.value : activeSort;
+  let catVal = activeCategory;
+  let catText = '';
+
+  if (catSelect && catSelect.selectedIndex >= 0) {
+    const opt = catSelect.options[catSelect.selectedIndex];
+    catVal = catSelect.value;
+    catText = opt.text;
+  }
+
+  let sortVal = activeSort;
+  if (sortSelect && sortSelect.selectedIndex >= 0) {
+    const opt = sortSelect.options[sortSelect.selectedIndex];
+    sortVal = sortSelect.value || opt.value || opt.text;
+  }
+
   const q = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
   let res = products.filter(p => {
     const matchesQuery = !q || p.nombre.toLowerCase().includes(q) || (p.descripcion && p.descripcion.toLowerCase().includes(q)) || p.categoria.toLowerCase().includes(q);
-    const matchesCat = matchCategory(p.categoria, p.nombre, selectedCategory);
+    const matchesCat = matchCategory(p.categoria, p.nombre, catVal, catText);
     return matchesQuery && matchesCat;
   });
 
-  applySort(res, selectedSort);
+  applySort(res, sortVal);
   renderCatalog(res);
 }
 
@@ -417,7 +458,7 @@ function initUserSession() {
   } else {
     authBtns.forEach(btn => btn.style.display = '');
   }
-  renderCatalog(products);
+  filterProducts();
 }
 
 function openAccountModal() {
@@ -650,16 +691,24 @@ function setupEvents() {
     if ($('#view-checkout')?.contains(e.target)) { e.preventDefault(); confirmOrder(); }
   });
 
-  // Detección automática en CUALQUIER menú desplegable (<select>)
+  // Detección automática en menús desplegables (<select>)
   document.addEventListener('change', (e) => {
-    if (e.target.tagName === 'SELECT') {
+    if (e.target && e.target.tagName === 'SELECT') {
+      const catSelect = getCategorySelect();
+      if (e.target === catSelect) {
+        activeCategory = catSelect.value;
+      }
+      const sortSelect = getSortSelect();
+      if (e.target === sortSelect) {
+        activeSort = sortSelect.value;
+      }
       filterProducts();
     }
   });
 
   // Detección en buscador
   document.addEventListener('input', (e) => {
-    if (e.target.matches('#search-input, #search, input[type="search"], input[placeholder*="buscar" i]')) {
+    if (e.target && e.target.matches('#search-input, #search, input[type="search"], input[placeholder*="buscar" i]')) {
       filterProducts();
     }
   });
@@ -679,8 +728,17 @@ function setupEvents() {
       activeCategory = catBtn.dataset.category || catBtn.textContent.trim().toLowerCase();
       $$('[data-category], .category-btn, .filter-btn').forEach(b => b.classList.remove('active', 'border-white', 'text-white'));
       catBtn.classList.add('active', 'border-white', 'text-white');
+      
       const catSelect = getCategorySelect();
-      if (catSelect) catSelect.value = activeCategory;
+      if (catSelect) {
+        const targetOption = Array.from(catSelect.options).find(o => 
+          o.value.toLowerCase().includes(activeCategory) || 
+          o.text.toLowerCase().includes(activeCategory) ||
+          activeCategory.includes(o.value.toLowerCase())
+        );
+        if (targetOption) catSelect.value = targetOption.value;
+        else catSelect.selectedIndex = 0;
+      }
       filterProducts();
       return;
     }
